@@ -65,27 +65,52 @@ class ApiAuthTest extends TestCase
     {
         $user = User::create(['name' => 'TV', 'email' => 'tv@example.com', 'password' => 'segredo123']);
         $start = $this->postJson('/api/v1/auth/device', ['device_name' => 'Android TV'])->assertCreated()
-            ->assertJsonStructure(['data' => ['code', 'verification_url', 'expires_at', 'interval']]);
-        $code = $start->json('data.code');
-        $this->assertStringContainsString('code='.$code, $start->json('data.verification_url'));
+            ->assertJsonStructure(['data' => ['device_code', 'user_code', 'device_name', 'verification_url', 'expires_at', 'interval']])
+            ->assertJsonMissingPath('data.code');
+        $deviceCode = $start->json('data.device_code');
+        $userCode = $start->json('data.user_code');
+        $storedUserCode = str_replace('-', '', $userCode);
+        $this->assertStringContainsString('code='.$userCode, $start->json('data.verification_url'));
+        $this->assertGreaterThanOrEqual(64, strlen($deviceCode));
 
-        $this->getJson('/api/v1/auth/device/'.$code)->assertOk()->assertJsonPath('data.status', 'pending');
+        $this->assertDatabaseMissing('device_codes', ['device_code_hash' => $deviceCode]);
+        $this->assertDatabaseHas('device_codes', [
+            'user_code' => $storedUserCode,
+            'device_code_hash' => hash('sha256', $deviceCode),
+            'device_name' => 'Android TV',
+            'status' => 'pending',
+        ]);
 
-        $this->post('/tv/entrar', ['code' => $code])->assertRedirect('/entrar');
-        $this->actingAs($user)->get('/tv/entrar?code='.$code)->assertOk()->assertSee('Entrar na TV');
-        $this->actingAs($user)->post('/tv/entrar', ['code' => strtolower($code)])
-            ->assertRedirect(route('tv.confirm', ['code' => $code]));
-        $this->assertDatabaseHas('device_codes', ['code' => $code, 'user_id' => $user->id, 'status' => 'approved']);
+        $this->getJson('/api/v1/auth/device/'.$deviceCode)->assertOk()->assertJsonPath('data.status', 'pending');
+        $this->getJson('/api/v1/auth/device/'.$userCode)->assertStatus(404)
+            ->assertJsonPath('error.code', 'invalid_device_code');
+        $this->getJson('/api/v1/auth/device/'.$storedUserCode)->assertStatus(404)
+            ->assertJsonPath('error.code', 'invalid_device_code');
 
-        $approved = $this->getJson('/api/v1/auth/device/'.$code)->assertOk()
+        $this->post('/tv/entrar', ['code' => $userCode])->assertRedirect('/entrar');
+        $this->actingAs($user)->get('/tv/entrar?code='.$userCode)->assertOk()
+            ->assertSee('Entrar na TV')->assertSee('Android TV')->assertSee('Autorizar acesso');
+        $this->actingAs($user)->post('/tv/entrar', ['code' => strtolower($userCode)])
+            ->assertRedirect(route('tv.confirm', ['code' => $userCode]));
+        $this->assertDatabaseHas('device_codes', [
+            'user_code' => $storedUserCode, 'user_id' => null, 'status' => 'pending',
+        ]);
+
+        $this->actingAs($user)->post('/tv/entrar/autorizar', ['code' => $userCode])
+            ->assertRedirect(route('tv.confirm', ['code' => $userCode]));
+        $this->assertDatabaseHas('device_codes', [
+            'user_code' => $storedUserCode, 'user_id' => $user->id, 'status' => 'approved',
+        ]);
+
+        $approved = $this->getJson('/api/v1/auth/device/'.$deviceCode)->assertOk()
             ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.user.id', $user->id);
         $token = $approved->json('data.token');
         $this->assertNotEmpty($token);
-        $this->assertDatabaseHas('device_codes', ['code' => $code, 'status' => 'consumed']);
+        $this->assertDatabaseHas('device_codes', ['user_code' => $storedUserCode, 'status' => 'consumed']);
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
-        $this->getJson('/api/v1/auth/device/'.$code)->assertStatus(410)
+        $this->getJson('/api/v1/auth/device/'.$deviceCode)->assertStatus(410)
             ->assertJsonPath('error.code', 'device_code_consumed');
         $this->assertSame(1, \App\Models\ApiToken::count());
     }
@@ -96,8 +121,35 @@ class ApiAuthTest extends TestCase
             ->assertJsonPath('error.code', 'invalid_device_code');
         $device = DeviceCode::generate();
         $device->forceFill(['expires_at' => now()->subMinute()])->save();
-        $this->getJson('/api/v1/auth/device/'.$device->code)->assertStatus(410)
+        $this->getJson('/api/v1/auth/device/'.$device->plainDeviceCode)->assertStatus(410)
             ->assertJsonPath('error.code', 'device_code_expired');
+    }
+
+    public function test_device_polling_and_site_confirmation_are_rate_limited(): void
+    {
+        $device = DeviceCode::generate('TV Limite');
+        $device->forceFill(['poll_attempts' => DeviceCode::MAX_POLL_ATTEMPTS])->save();
+        $this->getJson('/api/v1/auth/device/'.$device->plainDeviceCode)->assertStatus(429)
+            ->assertJsonPath('error.code', 'too_many_requests');
+
+        $user = User::create(['name' => 'Limite', 'email' => 'limite@example.com', 'password' => 'segredo123']);
+        for ($i = 0; $i < 10; $i++) {
+            $this->actingAs($user)->post('/tv/entrar', ['code' => 'INVALIDO'])->assertStatus(302);
+        }
+        $this->actingAs($user)->post('/tv/entrar', ['code' => 'INVALIDO'])->assertStatus(429);
+    }
+
+    public function test_expired_device_cannot_be_authorized_on_site(): void
+    {
+        $user = User::create(['name' => 'Site', 'email' => 'site-tv@example.com', 'password' => 'segredo123']);
+        $device = DeviceCode::generate('TV Antiga');
+        $device->forceFill(['expires_at' => now()->subMinute()])->save();
+
+        $this->actingAs($user)->post('/tv/entrar/autorizar', ['code' => $device->formattedUserCode()])
+            ->assertSessionHasErrors('code');
+        $this->assertDatabaseMissing('device_codes', [
+            'id' => $device->id, 'user_id' => $user->id, 'status' => 'approved',
+        ]);
     }
 
     public function test_api_validation_errors_use_standard_error_envelope(): void

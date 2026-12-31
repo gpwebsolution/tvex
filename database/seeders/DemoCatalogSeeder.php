@@ -1229,278 +1229,182 @@ class DemoCatalogSeeder extends Seeder
             'channel_category_id' => $channelCategory->id, 'name' => 'Canal Demo',
             'logo_url' => '/images/tvex-logo.png',
             'description' => 'Canal de demonstração com programação Creative Commons da Blender Foundation.',
-            'country' => 'BR', 'language' => 'pt-BR', 'active' => true, 'status' => 'online',
+            'country' => 'BR', 'language' => 'pt-BR', 'active' => false, 'status' => 'offline',
         ]);
-        $this->source($channel, [
-            'url' => 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-            'format' => 'hls', 'license' => 'CC BY 3.0', 'rights_holder' => 'Blender Foundation',
-            'license_type' => 'creative_commons', 'rights_url' => 'https://creativecommons.org/licenses/by/3.0/',
-        ], $adminId);
+        $this->unverifiedChannelSource($channel, 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8');
 
         $extraChannels = [
             [
                 'slug' => 'dw-news', 'name' => 'DW News', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/dw-news-logo.svg',
-                'description' => 'Jornalismo internacional da Deutsche Welle em inglês, com transmissão oficial gratuita 24 horas.',
+                'description' => 'Jornalismo internacional da Deutsche Welle em inglês.',
                 'country' => 'DE', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Deutsche Welle',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.dw.com/en/live-tv/channel-english',
-                ],
+                'url' => 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8',
             ],
             [
                 'slug' => 'dw-espanol', 'name' => 'DW Español', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/dw-espanol-logo.svg',
-                'description' => 'Jornalismo internacional da Deutsche Welle em espanhol, com transmissão oficial gratuita 24 horas.',
+                'description' => 'Jornalismo internacional da Deutsche Welle em espanhol.',
                 'country' => 'DE', 'language' => 'es',
-                'source' => [
-                    'url' => 'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Deutsche Welle',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.dw.com/es/live-tv/channel-spanish',
-                ],
+                'url' => 'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8',
             ],
             [
                 'slug' => 'nasa-plus', 'name' => 'NASA+', 'category' => $docsCategory,
                 'logo_url' => '/images/demo/nasa-plus-logo.svg',
                 'description' => 'Canal 24 horas da agência espacial norte-americana com missões, ciência e exploração espacial.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://ee119c17e6ed643893ff6ae377fe0693.7wzuvg.channel-assembly.mediatailor.us-east-1.amazonaws.com/v1/channel/NASAPrime/NASAPlus.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial / conteúdo NASA', 'rights_holder' => 'NASA',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://plus.nasa.gov/',
-                ],
+                'url' => 'https://ee119c17e6ed643893ff6ae377fe0693.7wzuvg.channel-assembly.mediatailor.us-east-1.amazonaws.com/v1/channel/NASAPrime/NASAPlus.m3u8',
             ],
             [
                 'slug' => 'dw-deutsch', 'name' => 'DW Deutsch', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/dw-deutsch-logo.svg',
-                'description' => 'Jornalismo internacional da Deutsche Welle em alemão, com transmissão oficial gratuita 24 horas.',
+                'description' => 'Jornalismo internacional da Deutsche Welle em alemão.',
                 'country' => 'DE', 'language' => 'de',
-                'source' => [
-                    'url' => 'https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Deutsche Welle',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.dw.com/de/live-tv/channel-german',
-                ],
+                'url' => 'https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8',
             ],
             [
                 'slug' => 'france-24-english', 'name' => 'France 24 English', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/france-24-english-logo.svg',
-                'description' => 'Notícias internacionais da França 24 horas por dia em inglês, com transmissão oficial gratuita.',
+                'description' => 'Notícias internacionais da França 24 horas por dia em inglês.',
                 'country' => 'FR', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'France Médias Monde',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.france24.com/en/live',
-                ],
+                'url' => 'https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8',
             ],
             [
                 'slug' => 'france-24-francais', 'name' => 'France 24 Français', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/france-24-francais-logo.svg',
-                'description' => 'Notícias internacionais da França 24 horas por dia em francês, com transmissão oficial gratuita.',
+                'description' => 'Notícias internacionais da França 24 horas por dia em francês.',
                 'country' => 'FR', 'language' => 'fr',
-                'source' => [
-                    'url' => 'https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'France Médias Monde',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.france24.com/fr/direct',
-                ],
+                'url' => 'https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8',
             ],
             [
                 'slug' => 'nhk-world-japan', 'name' => 'NHK WORLD-JAPAN', 'category' => $cultureCategory,
                 'logo_url' => '/images/demo/nhk-world-japan-logo.svg',
-                'description' => 'Notícias, cultura e documentários do Japão e da Ásia em transmissão oficial internacional da NHK.',
+                'description' => 'Notícias, cultura e documentários do Japão e da Ásia pela NHK.',
                 'country' => 'JP', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'NHK',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www3.nhk.or.jp/nhkworld/en/live/',
-                ],
+                'url' => 'https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8',
             ],
             [
                 'slug' => 'bloomberg-tv', 'name' => 'Bloomberg TV', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/bloomberg-tv-logo.svg',
-                'description' => 'Notícias de economia, mercados e tecnologia em transmissão oficial gratuita da Bloomberg.',
+                'description' => 'Notícias de economia, mercados e tecnologia da Bloomberg.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://www.bloomberg.com/media-manifest/streams/us.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Bloomberg L.P.',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.bloomberg.com/live',
-                ],
+                'url' => 'https://www.bloomberg.com/media-manifest/streams/us.m3u8',
             ],
             [
                 'slug' => 'cna', 'name' => 'CNA', 'category' => $newsCategory,
                 'logo_url' => '/images/demo/cna-logo.svg',
-                'description' => 'Notícias e análises da Ásia pela Channel NewsAsia, com transmissão oficial gratuita 24 horas.',
+                'description' => 'Notícias e análises da Ásia pela Channel NewsAsia.',
                 'country' => 'SG', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Mediacorp',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.channelnewsasia.com/watch',
-                ],
+                'url' => 'https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8',
             ],
             [
                 'slug' => 'pluto-tv-acao', 'name' => 'Pluto TV Ação', 'category' => $entertainmentCategory,
                 'logo_url' => '/images/demo/pluto-tv-acao-logo.svg',
-                'description' => 'Filmes de ação, aventura e adrenalina em canal linear gratuito da Pluto TV.',
+                'description' => 'Filmes de ação, aventura e adrenalina em canal linear da Pluto TV.',
                 'country' => 'US', 'language' => 'pt-BR',
-                'source' => [
-                    'url' => 'https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial (Pluto TV)', 'rights_holder' => 'Paramount / Pluto TV',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://pluto.tv/latam/live-tv/561d7d484dc7c8770484914a',
-                ],
+                'url' => 'https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8',
             ],
             [
                 'slug' => 'mtv-pluto-tv', 'name' => 'MTV Pluto TV', 'category' => $musicCategory,
                 'logo_url' => '/images/demo/mtv-pluto-tv-logo.svg',
-                'description' => 'Programas de música, cultura pop e realities da MTV em canal linear gratuito da Pluto TV.',
+                'description' => 'Programas de música, cultura pop e realities da MTV em canal linear da Pluto TV.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://jmp2.uk/plu-5f1212fb81e85c00077ae9ef.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial (Pluto TV)', 'rights_holder' => 'Paramount / Pluto TV',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://pluto.tv/en/live-tv/5f1212fb81e85c00077ae9ef',
-                ],
+                'url' => 'https://jmp2.uk/plu-5f1212fb81e85c00077ae9ef.m3u8',
             ],
             [
                 'slug' => 'pluto-tv-kids', 'name' => 'Pluto TV Kids', 'category' => $kidsCategory,
                 'logo_url' => '/images/demo/pluto-tv-kids-logo.svg',
-                'description' => 'Desenhos e programas infantis em canal linear gratuito da Pluto TV para toda a família.',
+                'description' => 'Desenhos e programas infantis em canal linear da Pluto TV.',
                 'country' => 'US', 'language' => 'pt-BR',
-                'source' => [
-                    'url' => 'https://jmp2.uk/plu-5f1214a637c6fd00079c652f.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial (Pluto TV)', 'rights_holder' => 'Paramount / Pluto TV',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://pluto.tv/latam/live-tv/5f1214a637c6fd00079c652f',
-                ],
+                'url' => 'https://jmp2.uk/plu-5f1214a637c6fd00079c652f.m3u8',
             ],
             [
                 'slug' => 'pluto-tv-natureza', 'name' => 'Pluto TV Natureza', 'category' => $docsCategory,
                 'logo_url' => '/images/demo/pluto-tv-natureza-logo.svg',
-                'description' => 'Documentários de natureza, vida selvagem e meio ambiente em canal linear gratuito da Pluto TV.',
+                'description' => 'Documentários de natureza, vida selvagem e meio ambiente em canal linear da Pluto TV.',
                 'country' => 'US', 'language' => 'pt-BR',
-                'source' => [
-                    'url' => 'https://jmp2.uk/plu-5dd85eac039bba0009e86d1d.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial (Pluto TV)', 'rights_holder' => 'Paramount / Pluto TV',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://pluto.tv/latam/live-tv/5dd85eac039bba0009e86d1d',
-                ],
+                'url' => 'https://jmp2.uk/plu-5dd85eac039bba0009e86d1d.m3u8',
             ],
             [
                 'slug' => 'cbs-sports-golazo-network', 'name' => 'CBS Sports Golazo Network', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/cbs-sports-golazo-network-logo.svg',
-                'description' => 'Notícias, análises e transmissões de futebol em canal gratuito 24 horas da CBS Sports.',
+                'description' => 'Notícias, análises e conteúdo de futebol da CBS Sports.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Paramount / CBS Sports',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.cbssports.com/soccer/golazo-network/',
-                ],
+                'url' => 'https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8',
             ],
             [
                 'slug' => 'bein-sports-xtra', 'name' => 'beIN SPORTS XTRA', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/bein-sports-xtra-logo.svg',
-                'description' => 'Esportes internacionais, destaques e eventos ao vivo em canal gratuito da beIN SPORTS.',
+                'description' => 'Esportes internacionais, destaques e eventos da beIN SPORTS.',
                 'country' => 'QA', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://bein-xtra-bein.amagi.tv/playlist.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'beIN MEDIA GROUP',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.beinsports.com/en-us/xtra',
-                ],
+                'url' => 'https://bein-xtra-bein.amagi.tv/playlist.m3u8',
             ],
             [
                 'slug' => 'bein-sports-xtra-espanol', 'name' => 'beIN SPORTS XTRA en Español', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/bein-sports-xtra-espanol-logo.svg',
-                'description' => 'Esportes internacionais e eventos ao vivo em espanhol no canal gratuito da beIN SPORTS.',
+                'description' => 'Esportes internacionais e eventos em espanhol da beIN SPORTS.',
                 'country' => 'QA', 'language' => 'es',
-                'source' => [
-                    'url' => 'https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'beIN MEDIA GROUP',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.beinsports.com/es-us/xtra',
-                ],
+                'url' => 'https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8',
             ],
             [
                 'slug' => 'red-bull-tv', 'name' => 'Red Bull TV', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/red-bull-tv-logo.svg',
-                'description' => 'Esportes radicais, aventura e cultura em transmissão oficial gratuita da Red Bull TV.',
+                'description' => 'Esportes radicais, aventura e cultura da Red Bull TV.',
                 'country' => 'AT', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Red Bull Media House',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.redbull.com/int-en/tv/',
-                ],
+                'url' => 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8',
             ],
             [
                 'slug' => 'pga-tour', 'name' => 'PGA TOUR', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/pga-tour-logo.svg',
-                'description' => 'Golfe profissional, torneios e conteúdo ao vivo em canal oficial gratuito da PGA TOUR.',
+                'description' => 'Golfe profissional, torneios e conteúdo da PGA TOUR.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'PGA TOUR',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.pgatour.com/live',
-                ],
+                'url' => 'https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8',
             ],
             [
                 'slug' => 'sportsgrid', 'name' => 'SportsGrid', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/sportsgrid-logo.svg',
-                'description' => 'Análises esportivas, notícias e programas sobre esportes em transmissão oficial gratuita.',
+                'description' => 'Análises esportivas, notícias e programas sobre esportes.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://sportsgrid-tribal.amagi.tv/playlist.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'SportsGrid',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.sportsgrid.com/watch',
-                ],
+                'url' => 'https://sportsgrid-tribal.amagi.tv/playlist.m3u8',
             ],
             [
                 'slug' => 'world-poker-tour', 'name' => 'World Poker Tour', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/world-poker-tour-logo.svg',
-                'description' => 'Torneios e programas de pôquer competitivo em canal linear gratuito do World Poker Tour.',
+                'description' => 'Torneios e programas de pôquer competitivo.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://amg00218-wptenterprisesi-worldpokertour-xumo-us.amagi.tv/playlist.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'World Poker Tour',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.worldpokertour.com/watch/',
-                ],
+                'url' => 'https://amg00218-wptenterprisesi-worldpokertour-xumo-us.amagi.tv/playlist.m3u8',
             ],
             [
                 'slug' => 'willow-sports', 'name' => 'Willow Sports', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/willow-sports-logo.svg',
-                'description' => 'Críquete e esportes internacionais em transmissão oficial gratuita da Willow.',
+                'description' => 'Críquete e esportes internacionais da Willow.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Willow TV',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.willow.tv/',
-                ],
+                'url' => 'https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8',
             ],
             [
                 'slug' => 'world-of-freesports', 'name' => 'World of Freesports', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/world-of-freesports-logo.svg',
-                'description' => 'Esportes radicais e de aventura de todo o mundo em canal gratuito World of Freesports.',
+                'description' => 'Esportes radicais e de aventura de todo o mundo.',
                 'country' => 'DE', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Mainstream Media / World of Freesports',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.worldoffreesports.com/',
-                ],
+                'url' => 'https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8',
             ],
             [
                 'slug' => 'swerve-sports', 'name' => 'Swerve Sports', 'category' => $sportsCategory,
                 'logo_url' => '/images/demo/swerve-sports-logo.svg',
-                'description' => 'Esportes femininos e competições em transmissão oficial gratuita da Swerve.',
+                'description' => 'Esportes femininos e competições da Swerve.',
                 'country' => 'US', 'language' => 'en',
-                'source' => [
-                    'url' => 'https://a-cdn.klowdtv.com/live3/swervewomenssports_720p/playlist.m3u8',
-                    'format' => 'hls', 'license' => 'Transmissão pública oficial', 'rights_holder' => 'Swerve Women\'s Sports',
-                    'license_type' => 'autorizacao_oficial', 'rights_url' => 'https://www.swervewomenssports.com/',
-                ],
+                'url' => 'https://a-cdn.klowdtv.com/live3/swervewomenssports_720p/playlist.m3u8',
             ],
         ];
         foreach ($extraChannels as $item) {
-            $source = $item['source'];
+            $sourceUrl = $item['url'];
             $categoryId = $item['category']->id;
-            unset($item['source'], $item['category']);
+            unset($item['url'], $item['category']);
             $extraChannel = Channel::updateOrCreate(['slug' => $item['slug']], $item + [
                 'channel_category_id' => $categoryId,
-                'active' => true, 'status' => 'online',
+                'active' => false, 'status' => 'offline',
             ]);
-            $this->source($extraChannel, $source, $adminId);
+            $this->unverifiedChannelSource($extraChannel, $sourceUrl);
         }
 
         Banner::updateOrCreate(['title' => 'Big Buck Bunny'], [
@@ -1509,7 +1413,7 @@ class DemoCatalogSeeder extends Seeder
             'bannerable_type' => 'movie', 'bannerable_id' => $saved['big-buck-bunny']->id,
             'position' => 1, 'active' => true,
         ]);
-        Setting::updateOrCreate(['key' => 'site_aviso'], ['value' => 'Catálogo de demonstração com filmes, séries, documentários e canais de fontes abertas e autorizadas.']);
+        Setting::updateOrCreate(['key' => 'site_aviso'], ['value' => 'Catálogo de demonstração com filmes e séries de fontes abertas; canais aguardando autorização documentada.']);
     }
 
     private function source(Model $model, array $data, ?int $adminId): void
@@ -1517,6 +1421,24 @@ class DemoCatalogSeeder extends Seeder
         $model->sources()->updateOrCreate(['url' => $data['url']], $data + [
             'territories' => 'Mundial', 'valid_until' => now()->addYear()->toDateString(),
             'active' => true, 'verified_at' => now(), 'verified_by' => $adminId,
+        ]);
+    }
+
+    private function unverifiedChannelSource(Channel $channel, string $url): void
+    {
+        $channel->sources()->updateOrCreate(['url' => $url], [
+            'format' => 'hls',
+            'license' => '',
+            'rights_holder' => null,
+            'license_type' => null,
+            'rights_url' => null,
+            'territories' => null,
+            'valid_until' => null,
+            'active' => false,
+            'verified_at' => null,
+            'verified_by' => null,
+            'auto_disabled' => false,
+            'priority' => 0,
         ]);
     }
 }

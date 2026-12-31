@@ -86,7 +86,7 @@ Os testes usam SQLite em memória (`phpunit.xml`) e mocks de HTTP para serviços
 
 ## API `/api/v1`
 
-A API JSON para o APK Android TV está disponível em `/api/v1`. A autenticação usa Bearer token próprio do TVEX (hash SHA-256 no banco, sem Sanctum) e também permite login na TV por código de 8 caracteres confirmado em `/tv/entrar`.
+A API JSON para o APK Android TV está disponível em `/api/v1`. A autenticação usa Bearer token próprio do TVEX (hash SHA-256 no banco, sem Sanctum) e também permite login na TV por código: a TV recebe um `device_code` secreto (guardado só como hash) e exibe um `user_code` de 8 caracteres para o usuário confirmar em `/tv/entrar`, vendo o nome do aparelho antes de autorizar.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/auth/login \

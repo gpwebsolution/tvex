@@ -13,6 +13,7 @@ Atualizado em: 31/12/2026
 | 4. API `/api/v1` | Concluída | Tokens Bearer próprios, login por código da TV, catálogo, reprodução, favoritos e histórico |
 | 5. Verificação final | Concluída (automatizada) | Comando `tvex:check-links`, testes de API/permissões e validação final da suíte |
 | 6. Catálogo ampliado, continuar assistindo e player avançado | Concluída (automatizada) | 58 filmes, 16 séries, 24 canais; categorias separadas; `ContinueWatchingService`; página/API de continuar assistindo; player com controles próprios, configurações e cast |
+| 7. Correções antes de crescer | Concluída (automatizada) | Login da TV com `user_code` visível e `device_code` secreto em hash, confirmação com nome do aparelho e limites; arquivo temporário removido e ignorado; 24 canais de demonstração desativados por falta de prova de redistribuição |
 
 ## Etapa 0 — ambiente e diagnóstico
 
@@ -98,6 +99,14 @@ Atualizado em: 31/12/2026
 - Testes atualizados/adicionados em `CatalogTest`, `MediaAndPlayerTest` e `ApiUserTest`; suíte completa com **96 testes, 1302 asserções**, todos passando. `node --check public/js/player.js`, `php artisan view:cache`, `php artisan route:cache` e limpezas sem erros. Sem migration nova nesta etapa.
 - Pendência externa: validar visualmente em navegador real/dispositivo físico os novos controles do player, o Cast/AirPlay (depende de HTTPS/rede local e dispositivo compatível) e o APK Android TV.
 
+## Etapa 7 — corrigir antes de crescer
+
+- **Login da TV:** nova migration `2026_12_31_000005_harden_device_codes.php` renomeia `code` para `user_code` (código curto visível, formato `ABCD-EFGH`) e adiciona `device_code_hash` (SHA-256) + `poll_attempts`; códigos pendentes legados foram expirados. `POST /api/v1/auth/device` devolve `device_code` secreto (64 hexadesimais, 256 bits) e `user_code`; `GET /api/v1/auth/device/{device_code}` só localiza pelo hash do `device_code` — consultar com o `user_code` retorna `404 invalid_device_code`. Consultas limitadas a 120 por código (`429 too_many_requests`). No site, `/tv/entrar` passou a duas etapas: informar o código e confirmar em tela que mostra o **nome do aparelho** (`device_name`) antes de autorizar; POSTs de confirmação/autorização limitados a 10/min por usuário/IP.
+- **Arquivo temporário:** `public/stage6-validation.webm` removido do Git e padrão `/public/stage*-validation.*` adicionado ao `.gitignore`.
+- **Direitos dos canais:** todos os 24 canais de demonstração (incluindo os 4 via `jmp2.uk` e os demais CDNs marcados como "transmissão oficial") foram desativados no `DemoCatalogSeeder` e pela migration `2026_12_31_000006_deactivate_unverified_demo_channels.php`; fontes receberam `active = false`, `verified_at = null`, `verified_by = null` e tiveram licença, detentor, tipo, prova, territórios e validade limpos. O seeder não grava mais declarações de autorização para canais. Lista completa e links para solicitar autorização em `docs/fontes-autorizadas.md`.
+- **Testes:** `tests/Feature/ApiAuthTest.php` cobre separação/hash dos códigos, bloqueio do `user_code` na consulta, confirmação em duas etapas com nome do aparelho, expiração e rate limits; `tests/Feature/CatalogTest.php` verifica que os 24 canais ficam inativos e sem declarações de licença e que site/API não os expõem. Suíte completa: **98 testes, 1335 asserções**, todos passando em SQLite.
+- **Não testado:** confirmação visual do novo fluxo em navegador real e validação das migrations no MySQL de produção (migrations e seeder executados apenas no SQLite de teste nesta etapa).
+
 ## Observações de conformidade
 
 - `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; continua não instalado para respeitar a regra de não adicionar pacote sem confirmação.
@@ -107,8 +116,9 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Validar o APK em dispositivo físico/emulador apontando para a API `/api/v1` e revisar a experiência de login por código da TV.
-2. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` e configurar SMTP/worker/scheduler/hospedagem de produção.
+1. Etapa 8 (perfis, perfil infantil/PIN, dados por perfil e restrições no servidor) quando solicitada.
+2. Validar o APK em dispositivo físico/emulador apontando para a API `/api/v1` e revisar a experiência de login por código da TV.
+3. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` (canais seguem inativos até a prova de redistribuição) e configurar SMTP/worker/scheduler/hospedagem de produção.
 
 ## Pendências
 

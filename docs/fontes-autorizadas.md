@@ -25,7 +25,7 @@ Antes de ativar qualquer vídeo ou canal, preencha uma ficha. Sem ficha, a fonte
 | Sintel | https://archive.org/download/Sintel/sintel-2048-surround.mp4 | Blender Foundation | CC BY 3.0 | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Tears of Steel (filme e episódio 2 de Curtas Blender) | https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8 | Blender Foundation | CC BY 3.0 | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Elephants Dream | https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4 | Blender Foundation | CC BY 2.5 | https://creativecommons.org/licenses/by/2.5/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Canal Demo (Big Buck Bunny) | https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8 | Blender Foundation | CC BY 3.0 | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
+| Canal Demo (Big Buck Bunny) | https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
 | The Plow That Broke the Plains (1936) | https://archive.org/download/gov.archives.arc.13595/gov.archives.arc.13595_512kb.mp4 | U.S. Government / National Archives | Public Domain | https://archive.org/details/gov.archives.arc.13595 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Nosferatu (1922) | https://archive.org/download/nosferatu.-1922/Nosferatu.1922.ia.mp4 | Domínio público | Public Domain Mark 1.0 | https://archive.org/details/nosferatu.-1922 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Night of the Living Dead (1968) | https://archive.org/download/PhantasmagoriaTheater-NightOfTheLivingDead1968321-3/PhantasmagoriaTheater-NightOfTheLivingDead1968321_512kb.mp4 | Domínio público | Public Domain | https://archive.org/details/PhantasmagoriaTheater-NightOfTheLivingDead1968321-3 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
@@ -53,9 +53,9 @@ Antes de ativar qualquer vídeo ou canal, preencha uma ficha. Sem ficha, a fonte
 | Caminandes 1: Llama Drama (episódio 1 da série Caminandes) | https://archive.org/download/Caminandes1LlamaDrama/01_llama_drama_1080p.mp4 | Pablo Vázquez / Blender Foundation | CC BY 3.0 | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Caminandes 2: Gran Dillama (episódio 2 da série Caminandes) | https://archive.org/download/Caminandes2GranDillama/02_gran_dillama_1080p.mp4 | Pablo Vázquez / Blender Foundation | CC BY 3.0 | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Caminandes 3: Llamigos (episódio 3 da série Caminandes) | https://archive.org/download/CaminandesLlamigos/Caminandes_%20Llamigos-1080p.mp4 | Blender Foundation | CC BY 3.0 | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| DW News (canal ao vivo) | https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8 | Deutsche Welle | Transmissão pública oficial | https://www.dw.com/en/live-tv/channel-english | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| DW Español (canal ao vivo) | https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8 | Deutsche Welle | Transmissão pública oficial | https://www.dw.com/es/live-tv/channel-spanish | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| NASA+ (canal ao vivo) | https://ee119c17e6ed643893ff6ae377fe0693.7wzuvg.channel-assembly.mediatailor.us-east-1.amazonaws.com/v1/channel/NASAPrime/NASAPlus.m3u8 | NASA | Transmissão pública oficial / conteúdo NASA | https://plus.nasa.gov/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
+| DW News (canal ao vivo) | https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| DW Español (canal ao vivo) | https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| NASA+ (canal ao vivo) | https://ee119c17e6ed643893ff6ae377fe0693.7wzuvg.channel-assembly.mediatailor.us-east-1.amazonaws.com/v1/channel/NASAPrime/NASAPlus.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
 | The Great Train Robbery | https://archive.org/download/TheGreatTrainRobbery1903_201307/The%20Great%20Train%20Robbery%20%281903%29.mp4 | Domínio público | Public Domain Mark 1.0 | https://archive.org/details/TheGreatTrainRobbery1903_201307 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Jungle Book | https://archive.org/download/JungleBook/Jungle_Book_512kb.mp4 | Domínio público | Public Domain | https://archive.org/details/JungleBook | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | House on Haunted Hill | https://archive.org/download/house_on_haunted_hill_ipod/house_on_haunted_hill_512kb.mp4 | Domínio público | Public Domain | https://archive.org/details/house_on_haunted_hill_ipod | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
@@ -86,36 +86,67 @@ Antes de ativar qualquer vídeo ou canal, preencha uma ficha. Sem ficha, a fonte
 | Have I Told You Lately That I Love You? | https://archive.org/download/HaveITol1958/HaveITol1958_512kb.mp4 | Domínio público | Public Domain | https://archive.org/details/HaveITol1958 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Doctor in Industry | https://archive.org/download/Doctorin1946/Doctorin1946_512kb.mp4 | Domínio público | Public Domain | https://archive.org/details/Doctorin1946 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Sleep for Health | https://archive.org/download/Sleepfor1950/Sleepfor1950_512kb.mp4 | Domínio público | Public Domain | https://archive.org/details/Sleepfor1950 | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| DW Deutsch (canal ao vivo) | https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8 | Deutsche Welle | Transmissão pública oficial | https://www.dw.com/de/live-tv/channel-german | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| France 24 English (canal ao vivo) | https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8 | France Médias Monde | Transmissão pública oficial | https://www.france24.com/en/live | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| France 24 Français (canal ao vivo) | https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8 | France Médias Monde | Transmissão pública oficial | https://www.france24.com/fr/direct | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| NHK WORLD-JAPAN (canal ao vivo) | https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8 | NHK | Transmissão pública oficial | https://www3.nhk.or.jp/nhkworld/en/live/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Bloomberg TV (canal ao vivo) | https://www.bloomberg.com/media-manifest/streams/us.m3u8 | Bloomberg L.P. | Transmissão pública oficial | https://www.bloomberg.com/live | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| CNA (canal ao vivo) | https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8 | Mediacorp | Transmissão pública oficial | https://www.channelnewsasia.com/watch | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Pluto TV Ação (canal ao vivo) | https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8 | Paramount / Pluto TV | Transmissão pública oficial (Pluto TV) | https://pluto.tv/latam/live-tv/561d7d484dc7c8770484914a | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| MTV Pluto TV (canal ao vivo) | https://jmp2.uk/plu-5f1212fb81e85c00077ae9ef.m3u8 | Paramount / Pluto TV | Transmissão pública oficial (Pluto TV) | https://pluto.tv/en/live-tv/5f1212fb81e85c00077ae9ef | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Pluto TV Kids (canal ao vivo) | https://jmp2.uk/plu-5f1214a637c6fd00079c652f.m3u8 | Paramount / Pluto TV | Transmissão pública oficial (Pluto TV) | https://pluto.tv/latam/live-tv/5f1214a637c6fd00079c652f | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Pluto TV Natureza (canal ao vivo) | https://jmp2.uk/plu-5dd85eac039bba0009e86d1d.m3u8 | Paramount / Pluto TV | Transmissão pública oficial (Pluto TV) | https://pluto.tv/latam/live-tv/5dd85eac039bba0009e86d1d | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| CBS Sports Golazo Network (canal ao vivo) | https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8 | Paramount / CBS Sports | Transmissão pública oficial | https://www.cbssports.com/soccer/golazo-network/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| beIN SPORTS XTRA (canal ao vivo) | https://bein-xtra-bein.amagi.tv/playlist.m3u8 | beIN MEDIA GROUP | Transmissão pública oficial | https://www.beinsports.com/en-us/xtra | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| beIN SPORTS XTRA en Español (canal ao vivo) | https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8 | beIN MEDIA GROUP | Transmissão pública oficial | https://www.beinsports.com/es-us/xtra | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Red Bull TV (canal ao vivo) | https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8 | Red Bull Media House | Transmissão pública oficial | https://www.redbull.com/int-en/tv/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| PGA TOUR (canal ao vivo) | https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8 | PGA TOUR | Transmissão pública oficial | https://www.pgatour.com/live | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| SportsGrid (canal ao vivo) | https://sportsgrid-tribal.amagi.tv/playlist.m3u8 | SportsGrid | Transmissão pública oficial | https://www.sportsgrid.com/watch | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| World Poker Tour (canal ao vivo) | https://amg00218-wptenterprisesi-worldpokertour-xumo-us.amagi.tv/playlist.m3u8 | World Poker Tour | Transmissão pública oficial | https://www.worldpokertour.com/watch/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Willow Sports (canal ao vivo) | https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8 | Willow TV | Transmissão pública oficial | https://www.willow.tv/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| World of Freesports (canal ao vivo) | https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8 | Mainstream Media / World of Freesports | Transmissão pública oficial | https://www.worldoffreesports.com/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
-| Swerve Sports (canal ao vivo) | https://a-cdn.klowdtv.com/live3/swervewomenssports_720p/playlist.m3u8 | Swerve Women's Sports | Transmissão pública oficial | https://www.swervewomenssports.com/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
+| DW Deutsch (canal ao vivo) | https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| France 24 English (canal ao vivo) | https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| France 24 Français (canal ao vivo) | https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| NHK WORLD-JAPAN (canal ao vivo) | https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Bloomberg TV (canal ao vivo) | https://www.bloomberg.com/media-manifest/streams/us.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| CNA (canal ao vivo) | https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Pluto TV Ação (canal ao vivo) | https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| MTV Pluto TV (canal ao vivo) | https://jmp2.uk/plu-5f1212fb81e85c00077ae9ef.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Pluto TV Kids (canal ao vivo) | https://jmp2.uk/plu-5f1214a637c6fd00079c652f.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Pluto TV Natureza (canal ao vivo) | https://jmp2.uk/plu-5dd85eac039bba0009e86d1d.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| CBS Sports Golazo Network (canal ao vivo) | https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| beIN SPORTS XTRA (canal ao vivo) | https://bein-xtra-bein.amagi.tv/playlist.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| beIN SPORTS XTRA en Español (canal ao vivo) | https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Red Bull TV (canal ao vivo) | https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| PGA TOUR (canal ao vivo) | https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| SportsGrid (canal ao vivo) | https://sportsgrid-tribal.amagi.tv/playlist.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| World Poker Tour (canal ao vivo) | https://amg00218-wptenterprisesi-worldpokertour-xumo-us.amagi.tv/playlist.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Willow Sports (canal ao vivo) | https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| World of Freesports (canal ao vivo) | https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
+| Swerve Sports (canal ao vivo) | https://a-cdn.klowdtv.com/live3/swervewomenssports_720p/playlist.m3u8 | Não confirmado | Sem prova de redistribuição (inativo) | — | — | — | — | — |
 | Novos assets SVG (30 conteúdos, 10 séries e 20 canais) | `public/images/demo/*.svg` | Criação local para a demonstração | Uso livre no projeto | — | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Imagens de capa e fundo (catálogo de demonstração) | `/images/demo/*` (Wikimedia Commons, quadros dos filmes e Studio Blender) | Blender Foundation / autores / domínio público | CC BY 3.0 / CC BY 4.0 / CC BY 2.5 / CC0 / Public Domain | https://creativecommons.org/licenses/by/3.0/ | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
 | Logos ilustrativos dos canais (catálogo de demonstração) | `/images/demo/*-logo.svg` | Criação local para a demonstração | Uso livre no projeto | — | Mundial | 2027-12-31 | Seeder de demonstração | 31/12/2026 |
+
+## Canais desativados na Etapa 7 (sem prova de redistribuição)
+
+Nenhum dos canais de demonstração tinha prova documentada de autorização para **redistribuição** do sinal. Ter player público, página oficial ou URL de CDN não equivale a autorização. Todos foram desativados (`active = false`, `verified_at = null`) e as declarações de licença, detentor e território foram removidas; os links ficam registrados abaixo apenas para solicitar autorização.
+
+- Canal Demo (Big Buck Bunny) — https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+- DW News — https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8
+- DW Español — https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8
+- NASA+ — https://ee119c17e6ed643893ff6ae377fe0693.7wzuvg.channel-assembly.mediatailor.us-east-1.amazonaws.com/v1/channel/NASAPrime/NASAPlus.m3u8
+- DW Deutsch — https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8
+- France 24 English — https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8
+- France 24 Français — https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8
+- NHK WORLD-JAPAN — https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
+- Bloomberg TV — https://www.bloomberg.com/media-manifest/streams/us.m3u8
+- CNA — https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8
+- Pluto TV Ação — https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8
+- MTV Pluto TV — https://jmp2.uk/plu-5f1212fb81e85c00077ae9ef.m3u8
+- Pluto TV Kids — https://jmp2.uk/plu-5f1214a637c6fd00079c652f.m3u8
+- Pluto TV Natureza — https://jmp2.uk/plu-5dd85eac039bba0009e86d1d.m3u8
+- CBS Sports Golazo Network — https://dai.google.com/linear/hls/event/7f3Wv6f7QEKfQna22jHqLQ/master.m3u8
+- beIN SPORTS XTRA — https://bein-xtra-bein.amagi.tv/playlist.m3u8
+- beIN SPORTS XTRA en Español — https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8
+- Red Bull TV — https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8
+- PGA TOUR — https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8
+- SportsGrid — https://sportsgrid-tribal.amagi.tv/playlist.m3u8
+- World Poker Tour — https://amg00218-wptenterprisesi-worldpokertour-xumo-us.amagi.tv/playlist.m3u8
+- Willow Sports — https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8
+- World of Freesports — https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8
+- Swerve Sports — https://a-cdn.klowdtv.com/live3/swervewomenssports_720p/playlist.m3u8
+
+Para reativar qualquer item: registrar contrato ou autorização escrita de redistribuição (detentor, tipo de licença, link da prova, territórios, validade e responsável pela verificação) e só então preencher a ficha em Admin → Fontes de mídia.
 
 ## Regras
 
 - Aceitar apenas URLs `http` ou `https`.
 - O teste de disponibilidade não pode acessar redes internas/loopback (proteção SSRF).
-- Fontes de emissoras exigem contrato/autorização documentada ou transmissão pública oficial verificada, além de checagem de CORS e HTTPS.
-- Os canais DW News, DW Español e NASA+ usam transmissões oficiais públicas, gratuitas e sem DRM; os ícones são ilustrativos e não representam logotipos oficiais. Revalide os endereços periodicamente.
+- Fontes de emissoras exigem contrato/autorização documentada de redistribuição, além de checagem de CORS e HTTPS. Um player público não é prova de autorização.
+- Os canais de demonstração foram desativados na Etapa 7 por falta dessa prova; os ícones são ilustrativos e não representam logotipos oficiais.
 - O item de Spring no Internet Archive declara Public Domain Mark 1.0; a obra oficial da Blender Foundation é distribuída em CC BY 4.0.
 - Revogou a licença? Desative a fonte imediatamente.
 

@@ -50,21 +50,25 @@ Retorna o usuário autenticado. Erros: `401 unauthenticated`, `403 user_blocked`
 ```json
 {
   "data": {
-    "code": "ABCD2345",
+    "device_code": "9f2c...64 caracteres hex...",
+    "user_code": "ABCD-EFGH",
     "device_name": "Android TV",
-    "verification_url": "http://localhost:8000/tv/entrar?code=ABCD2345",
+    "verification_url": "http://localhost:8000/tv/entrar?code=ABCD-EFGH",
     "expires_at": "2026-12-31T12:10:00-03:00",
     "interval": 5
   }
 }
 ```
 
-2. O usuário abre `verification_url`, entra com a conta no site e informa o código em `GET/POST /tv/entrar` (rota web autenticada `tv.confirm`).
-3. A TV consulta `GET /auth/device/{code}` a cada `interval` segundos:
+`device_code` é secreto, longo (256 bits) e só deve ser guardado pela TV; o servidor mantém apenas o hash SHA-256 (`device_codes.device_code_hash`). `user_code` é o código curto mostrado na tela e usado no site; ele **não** permite consultar o token.
+
+2. O usuário abre `verification_url`, entra na conta e confirma no site em `/tv/entrar`: primeiro informa o `user_code` e, na tela seguinte, vê o **nome do aparelho** (`device_name`) antes de clicar em **Autorizar acesso**. A confirmação é limitada a 10 tentativas por minuto por usuário/IP.
+3. A TV consulta `GET /auth/device/{device_code}` a cada `interval` segundos (máximo de 120 consultas por código; depois `429 too_many_requests`):
    - Pendente: `200 { "data": { "status": "pending", "expires_at": "...", "interval": 5 } }`.
    - Aprovado: `200 { "data": { "status": "approved", "token": "tvex_...", "token_type": "Bearer", "token_name": "...", "expires_at": null, "user": {...} } }`. O código é consumido e não devolve outro token.
-   - Código inexistente: `404 invalid_device_code`.
+   - Código inexistente (ou uso do `user_code` no lugar do `device_code`): `404 invalid_device_code`.
    - Expirado (10 min) ou já consumido: `410 device_code_expired` / `410 device_code_consumed`.
+   - Tentativas de consulta excedidas: `429 too_many_requests`.
 
 ## Catálogo (público)
 

@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->bearerToken() ?: $request->ip()));
         RateLimiter::for('api-auth', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        RateLimiter::for('tv-confirm', fn (Request $request) => Limit::perMinute(10)->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip()));
         Paginator::useBootstrapFive();
         Paginator::defaultView('pagination.tvex');
         View::composer('layouts.app', function ($view) {

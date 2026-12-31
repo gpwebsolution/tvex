@@ -60,6 +60,13 @@ class CatalogTest extends TestCase
         $this->assertDatabaseCount('series', 16);
         $this->assertDatabaseCount('episodes', 38);
         $this->assertDatabaseCount('channels', 24);
+        $this->assertSame(0, Channel::where('active', true)->count());
+        $this->assertSame(0, \App\Models\MediaSource::where('playable_type', 'channel')->where('active', true)->count());
+        $channelSource = \App\Models\MediaSource::where('playable_type', 'channel')->firstOrFail();
+        $this->assertFalse($channelSource->active);
+        $this->assertNull($channelSource->verified_at);
+        $this->assertNull($channelSource->territories);
+        $this->assertNull($channelSource->license_type);
         $this->assertDatabaseCount('categories', 8);
         $this->assertDatabaseCount('banners', 1);
         $this->assertSame(30, Movie::where('kind', 'standard')->count());
@@ -105,9 +112,11 @@ class CatalogTest extends TestCase
         $this->get('/series/comedias-do-cinema-mudo')->assertOk()->assertSee('Comédias do Cinema Mudo')->assertSee('The Kid')->assertSee('Safety Last!')->assertSee('Steamboat Bill, Jr.');
         $this->get('/series/suspense-e-terror-classico')->assertOk()->assertSee('The Golem')->assertSee('The Hunchback of Notre Dame')->assertSee('Carnival of Souls');
         $this->get('/series/ficcao-cientifica-classica')->assertOk()->assertSee('The Lost World')->assertSee('Plan 9 from Outer Space');
-        $this->get('/tv-ao-vivo')->assertOk()->assertSee('Canal Demo')->assertSee('DW News')->assertSee('NASA+')->assertSee('DW Deutsch')->assertSee('page=2', false);
-        $this->get('/tv-ao-vivo?page=2')->assertOk()->assertSee('Pluto TV Kids')->assertSee('Swerve Sports');
-        $this->get('/esportes')->assertOk()->assertSee('CBS Sports Golazo Network')->assertSee('beIN SPORTS XTRA')->assertSee('Swerve Sports');
+        $this->get('/tv-ao-vivo')->assertOk()->assertSee('Nenhum canal ativo cadastrado');
+        $this->get('/tv-ao-vivo/canal-demo')->assertNotFound();
+        $this->get('/assistir/canal/canal-demo')->assertNotFound();
+        $this->get('/esportes')->assertOk()->assertSee('Nenhum canal de esportes ativo');
+        $this->getJson('/api/v1/channels')->assertOk()->assertJsonCount(0, 'data');
         $this->get('/filmes/the-great-train-robbery-1903')->assertOk()->assertSee('The Great Train Robbery')->assertSee('Assistir');
         $this->get('/filmes/steamboat-willie-1928')->assertOk()->assertSee('Steamboat Willie')->assertSee('Assistir');
         $this->get('/filmes/30-minutes-to-mars')->assertOk()->assertSee('30 Minutes to Mars')->assertSee('Assistir');

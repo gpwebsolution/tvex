@@ -61,9 +61,10 @@ class AuthController extends Controller
         $device = DeviceCode::generate($data['device_name'] ?? null);
 
         return ApiResponse::data([
-            'code' => $device->code,
+            'device_code' => $device->plainDeviceCode,
+            'user_code' => $device->formattedUserCode(),
             'device_name' => $device->device_name,
-            'verification_url' => route('tv.confirm', ['code' => $device->code]),
+            'verification_url' => route('tv.confirm', ['code' => $device->formattedUserCode()]),
             'expires_at' => $device->expires_at->toIso8601String(),
             'interval' => 5,
         ], 201);
@@ -71,8 +72,7 @@ class AuthController extends Controller
 
     public function deviceStatus(Request $request, string $code)
     {
-        $code = DeviceCode::normalizeCode($code);
-        $device = DeviceCode::query()->where('code', $code)->first();
+        $device = DeviceCode::findByDeviceCode($code);
         if (! $device) {
             return ApiResponse::error('invalid_device_code', 'Código inválido.', 404);
         }
@@ -81,7 +81,21 @@ class AuthController extends Controller
         return DB::transaction(function () use ($device, $request) {
             $device = DeviceCode::query()->whereKey($device->id)->lockForUpdate()->firstOrFail();
 
+            if (in_array($device->status, ['pending', 'approved'], true)) {
+                $device->poll_attempts = (int) $device->poll_attempts + 1;
+                if ($device->poll_attempts > DeviceCode::MAX_POLL_ATTEMPTS) {
+                    $device->save();
+                    return ApiResponse::error('too_many_requests', 'Muitas consultas para este código. Inicie um novo login.', 429);
+                }
+                $device->save();
+            }
+
             if ($device->status === 'pending') {
+                if ($device->isExpired()) {
+                    $device->update(['status' => 'expired']);
+                    return ApiResponse::error('device_code_expired', 'Código expirado.', 410);
+                }
+
                 return ApiResponse::data([
                     'status' => 'pending',
                     'expires_at' => $device->expires_at->toIso8601String(),

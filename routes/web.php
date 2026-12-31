@@ -50,7 +50,10 @@ Route::post('/sair', [AuthController::class, 'logout'])->middleware('auth')->nam
 
 Route::middleware('auth')->group(function () {
     Route::get('/tv/entrar', [DeviceAuthController::class, 'show'])->name('tv.confirm');
-    Route::post('/tv/entrar', [DeviceAuthController::class, 'confirm'])->name('tv.confirm.submit');
+    Route::middleware('throttle:tv-confirm')->group(function () {
+        Route::post('/tv/entrar', [DeviceAuthController::class, 'confirm'])->name('tv.confirm.submit');
+        Route::post('/tv/entrar/autorizar', [DeviceAuthController::class, 'approve'])->name('tv.confirm.authorize');
+    });
     Route::get('/minha-lista', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/minha-lista', [FavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/minha-lista/{favorite}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');

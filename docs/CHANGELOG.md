@@ -128,3 +128,21 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 96 testes, 1302 asserções, todos passando; `node --check public/js/player.js`; `php artisan view:cache`, `php artisan route:cache`, limpezas e seeder em SQLite temporário sem erros. Não há migration nesta etapa.
 
 **Como desfazer:** reverter o commit da Etapa 6; nenhuma migration precisa ser desfeita. Os assets SVG novos e views/controllers novos deixam de ser referenciados ao restaurar o seeder/rotas. O cast depende de HTTPS ou localhost e de dispositivo compatível na mesma rede.
+
+## Etapa 7 — corrigir antes de crescer
+
+**Problema:** (1) o mesmo código de 8 caracteres exibido na TV servia para consultar o token em `GET /auth/device/{code}`, permitindo que quem visse a tela pegasse o acesso; (2) `public/stage6-validation.webm` estava commitado; (3) os 24 canais de demonstração tinham licenças, detentores, territórios "Mundial" e "transmissão oficial" preenchidos pelo seeder sem prova de autorização para redistribuir (incluindo 4 URLs via `jmp2.uk`).
+
+**Causa:** `device_codes` guardava um único código curto em texto claro usado tanto na tela quanto na consulta; o fluxo do site aprovava direto sem mostrar o aparelho nem limitar tentativas; o arquivo de validação foi criado manualmente em `public/`; o helper `source()` do seeder aplicava os mesmos campos de autorização e `active = true` a filmes e canais, sem checagem de prova.
+
+**Solução:**
+- Nova migration `2026_12_31_000005_harden_device_codes.php`: `code` → `user_code`, novas colunas `device_code_hash` (unique) e `poll_attempts`; códigos pendentes antigos expirados. `DeviceCode` gera `user_code` de 8 caracteres (32^8 combinações) e `device_code` de 256 bits cujo hash SHA-256 é o único armazenado; consulta só por hash do `device_code`.
+- `POST /api/v1/auth/device` retorna `device_code` e `user_code`; `GET /api/v1/auth/device/{device_code}` limita a 120 consultas (`429 too_many_requests`). `/tv/entrar` virou fluxo em duas etapas exibindo o nome do aparelho antes de autorizar, com POSTs limitados a 10/min por usuário/IP (`throttle:tv-confirm`).
+- Removido `public/stage6-validation.webm`; `.gitignore` ignora `/public/stage*-validation.*`.
+- `DemoCatalogSeeder` e nova migration `2026_12_31_000006_deactivate_unverified_demo_channels.php` desativam os 24 canais de demonstração e limpam das fontes os campos de licença/detentor/tipo/prova/territórios/validade; `docs/fontes-autorizadas.md` lista os canais e o que falta para reativar.
+
+**Arquivos alterados:** `app/Models/DeviceCode.php`, `app/Http/Controllers/Api/AuthController.php`, `app/Http/Controllers/Auth/DeviceAuthController.php`, `app/Providers/AppServiceProvider.php`, `routes/web.php`, `resources/views/auth/device.blade.php`, `database/migrations/2026_12_31_000005_harden_device_codes.php` (nova), `database/migrations/2026_12_31_000006_deactivate_unverified_demo_channels.php` (nova), `database/seeders/DemoCatalogSeeder.php`, `.gitignore`, `public/stage6-validation.webm` (removido), `tests/Feature/ApiAuthTest.php`, `tests/Feature/CatalogTest.php`, `docs/api.md`, `docs/fontes-autorizadas.md`, `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `CLAUDE.md`, `README.md`.
+
+**Teste:** `php artisan test` — 98 testes, 1335 asserções, todos passando em SQLite. Não testado em navegador real nesta etapa.
+
+**Como desfazer:** reverter o commit da Etapa 7; se quiser manter o schema, `php artisan migrate:rollback --step=2` desfaz as duas migrations (a de canais não reativa fontes no `down` de propósito, por falta de prova). Restaurar o arquivo WebM exige `git show b82add5:public/stage6-validation.webm > public/stage6-validation.webm` (não recomendado).
