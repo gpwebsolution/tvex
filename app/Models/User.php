@@ -15,6 +15,8 @@ class User extends Authenticatable
     public function role() { return $this->belongsTo(Role::class); }
     public function favorites() { return $this->hasMany(Favorite::class); }
     public function histories() { return $this->hasMany(WatchHistory::class); }
+    public function apiTokens() { return $this->hasMany(ApiToken::class); }
+    public function deviceCodes() { return $this->hasMany(DeviceCode::class); }
     public function isAdmin(): bool { return $this->role?->name === 'admin' && ! $this->blocked_at; }
     public function isBlocked(): bool { return $this->blocked_at !== null; }
     public function avatarUrl(): ?string { return $this->avatar_path ? asset('storage/'.$this->avatar_path) : null; }

@@ -10,7 +10,7 @@ Atualizado em: 31/12/2026
 | 1. Links de vídeo (`MediaSourceService`) | Concluída | Redirects seguros, HEAD/GET Range, HLS+variante, falhas seguidas, fila agendada, prioridade/fallback, admin e avisos |
 | 2. Player | Concluída | Canal ao vivo sem retomada/salvamento, qualidade automática, áudio, `ended` único e limpeza de histórico |
 | 3. Importações (TMDB, TVmaze, Internet Archive) | Concluída | TMDB pt-BR/cache por idioma, Archive sem cachear falha, resultado de jobs no admin, reimportação preserva edições e busca por nome |
-| 4. API `/api/v1` | Não iniciada | |
+| 4. API `/api/v1` | Concluída | Tokens Bearer próprios, login por código da TV, catálogo, reprodução, favoritos e histórico |
 | 5. Verificação final | Não iniciada | |
 
 ## Etapa 0 — ambiente e diagnóstico
@@ -66,34 +66,38 @@ Atualizado em: 31/12/2026
 - Admin de filmes e séries ganhou busca por nome no TMDB/TVmaze (`import_q`) com lista de resultados e botão **Importar**; o endpoint de importação por ID continua disponível.
 - Testes adicionados em `tests/Feature/ApiServicesTest.php` cobrindo idioma/cache TMDB, Archive sem cache de erro, preservação de edições, resultado dos jobs no admin e busca por nome; suíte completa com **73 testes, 870 asserções** passando; migration `import_runs` aplicada no MySQL local.
 
-## Problemas confirmados nas demais etapas (a corrigir)
+## Etapa 4 — API `/api/v1` (implementada)
 
-### Etapa 4 — API `/api/v1`
+- Autenticação própria com Bearer token (sem instalar Sanctum): `api_tokens` guarda apenas hash SHA-256; logout revoga o token; usuário bloqueado recebe `403 user_blocked` mesmo com token válido e não consegue fazer login.
+- Login da TV por código: `POST /api/v1/auth/device` gera código único de 8 caracteres (10 minutos), o usuário confirma no site em `/tv/entrar` e a TV consulta `GET /api/v1/auth/device/{code}`; o token é emitido uma única vez e o código é consumido.
+- `routes/api.php` carregado via `bootstrap/app.php` (`apiPrefix: api`), middleware `api.token` (`AuthenticateApiToken`), rate limits `api` (120/min) e `api-auth` (30/min) e erros JSON padronizados `{error:{code,message,details?}}`.
+- Catálogo público: home com banners/fileiras/canais, filmes, desenhos, documentários, séries/temporadas/episódios, canais, gêneros, categorias, categorias de canais e busca; tudo filtrado por `MediaSource::authorized()` e canais ativos.
+- Reprodução pública por filme, episódio ou canal: fonte principal + `alternatives`, formato/MIME e legendas sanitizadas; sem campos internos de licença/direitos/auditoria; episódio inclui anterior/próximo reproduzíveis.
+- Favoritos e histórico autenticados: criar/listar/remover favoritos com checagem de dono; salvar/listar/remover/limpar histórico com clamp de posição, canal sempre zerado e ocultação de itens sem fonte autorizada.
+- Migrations novas: `2026_12_31_000003_create_api_tokens_table.php` e `2026_12_31_000004_create_device_codes_table.php`.
+- Testes novos: `tests/Feature/ApiAuthTest.php`, `tests/Feature/ApiCatalogTest.php` e `tests/Feature/ApiUserTest.php`; suíte completa com **88 testes, 1067 asserções** passando. Migrations aplicadas no MySQL local.
+- Documentação completa dos endpoints em `docs/api.md`.
 
-- Não há Sanctum instalado (`composer.json`), nem `routes/api.php`, nem config de API no `bootstrap/app.php`.
-- Não existem API Resources, controllers de API, paginação/rate limit padronizados, fluxo de login da TV por código, nem endpoints de catálogo/favoritos/histórico.
-- `app/Http/Middleware/EnsureUserNotBlocked.php` atua no grupo `web`; precisará garantir bloqueio também na API.
-
-### Etapa 5 — verificação final
+## Etapa 5 — verificação final (pendente)
 
 - Não existe o comando `php artisan tvex:check-links`.
-- Não há testes específicos para permissões de API, todos os endpoints e fluxo completo do APK.
+- Falta validação final dos fluxos no navegador/dispositivo físico e revisão de todos os endpoints do APK.
 
 ## Observações de conformidade
 
-- `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; não foi instalado nesta etapa para respeitar a regra de não adicionar pacote sem confirmação e não alterar dependências antes da definição do PHP.
+- `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; continua não instalado para respeitar a regra de não adicionar pacote sem confirmação.
+- A Etapa 4 adotou autenticação Bearer própria (tabelas `api_tokens`/`device_codes`), sem instalar `laravel/sanctum`.
 - A regra `MediaSource::authorized()` permanece a fonte única de autorização para site e API.
 - Nenhuma mudança de banco será feita em migrations já aplicadas; serão criadas novas migrations.
 
 ## Próximo passo
 
-1. Iniciar a Etapa 4 (API `/api/v1`): instalar/confirmar Sanctum, configurar `routes/api.php` e `bootstrap/app.php`, criar Resources/controllers, autenticação por dispositivo/código da TV e endpoints de catálogo, detalhes, reprodução, favoritos e histórico, sempre usando `MediaSource::authorized()`.
-2. Escrever testes que falham antes da implementação; atualizar `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/api.md` e `README.md`.
-3. Commitar a Etapa 4 somente após `php artisan test` passando.
+1. Iniciar a Etapa 5: criar `php artisan tvex:check-links` para diagnosticar fontes cadastradas, cobrir permissões/endpoints restantes e validar o fluxo completo do APK.
+2. Rodar a suíte completa e a validação manual em navegador/dispositivo; atualizar documentação e commitar a Etapa 5.
 
 ## Pendências
 
 - [x] Definir versão de PHP do servidor e alinhar `composer.json`, `composer.lock` e `README.md` (PHP 8.5.4 informado; requisito 8.4.1+).
 - [ ] Confirmar se `laravel/boost` deve ser instalado ou se `AGENTS.md` pode ser substituído pelas diretrizes do projeto.
-- [ ] Confirmar disponibilidade de instalar `laravel/sanctum` na Etapa 4.
+- [x] Etapa 4 concluída sem instalar `laravel/sanctum` (Bearer token próprio com hash e código da TV).
 - [ ] Validar em navegador real filme, episódio e canal ao final (Etapa 5).

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\DeviceAuthController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\FavoriteController;
@@ -47,6 +48,8 @@ Route::middleware('guest')->controller(AuthController::class)->group(function ()
 Route::post('/sair', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/tv/entrar', [DeviceAuthController::class, 'show'])->name('tv.confirm');
+    Route::post('/tv/entrar', [DeviceAuthController::class, 'confirm'])->name('tv.confirm.submit');
     Route::get('/minha-lista', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/minha-lista', [FavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/minha-lista/{favorite}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');

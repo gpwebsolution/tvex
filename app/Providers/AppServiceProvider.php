@@ -8,6 +8,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\{Gate, RateLimiter};
 use App\Models\Setting;
 use Illuminate\Support\Facades\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip()),
             Limit::perMinute(20)->by($request->ip()),
         ]);
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->bearerToken() ?: $request->ip()));
+        RateLimiter::for('api-auth', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         Paginator::useBootstrapFive();
         Paginator::defaultView('pagination.tvex');
         View::composer('layouts.app', function ($view) {

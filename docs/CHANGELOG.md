@@ -70,3 +70,24 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 73 testes, 870 asserções, todos passando; `php artisan migrate --force` aplicou `import_runs` no MySQL local; `php artisan view:cache` e `node --check public/js/player.js` sem erros.
 
 **Como desfazer:** reverter o commit da Etapa 3 e rodar `php artisan migrate:rollback --step=1` (remove a tabela `import_runs`). Sem rollback, o código anterior ignora a tabela.
+
+
+## Etapa 4 — API `/api/v1`
+
+**Problema:** não existia API para o APK Android TV: sem rotas `/api/v1`, sem autenticação por token/código da TV, sem endpoints de catálogo, reprodução, favoritos ou histórico, e sem padronização de erros/rate limit.
+
+**Causa:** o projeto só tinha rotas web e sessão por cookie; `bootstrap/app.php` não carregava `routes/api.php`; não havia Resources/controllers de API nem tabelas de tokens/códigos.
+
+**Solução:**
+- Autenticação Bearer própria, sem Sanctum: migration `api_tokens` com hash SHA-256, `POST /api/v1/auth/login`, `POST /auth/logout`, `GET /auth/me`; middleware `AuthenticateApiToken` bloqueia token inválido/expirado e usuário bloqueado (`403 user_blocked`).
+- Login da TV por código: migration `device_codes`; `POST /auth/device`, confirmação web `/tv/entrar` (`DeviceAuthController` + view `auth/device.blade.php`) e consulta `GET /auth/device/{code}` com token emitido uma única vez e expiração de 10 minutos.
+- `routes/api.php` carregado em `bootstrap/app.php` com prefixo `api`, rate limits `api`/`api-auth` e respostas de erro padronizadas `{error:{code,message,details?}}` para validação, 404, 405, 401, 403 e 429.
+- `ApiCatalogService` centraliza a visibilidade por `MediaSource::authorized()`; controllers/Resources de API para home, filmes/desenhos/documentários, séries/temporadas/episódios, canais, gêneros/categorias, busca e reprodução (principal + alternativas + legendas, sem campos internos).
+- Favoritos e histórico autenticados, com paginação, checagem de dono, clamp de posição, canal zerado e ocultação de itens sem fonte autorizada.
+- `docs/api.md` documenta todos os endpoints, exemplos, códigos de erro e regras de visibilidade.
+
+**Arquivos alterados:** `bootstrap/app.php`, `routes/api.php` (novo), `routes/web.php`, `app/Providers/AppServiceProvider.php`, `app/Models/User.php`, `app/Models/ApiToken.php` (novo), `app/Models/DeviceCode.php` (novo), `app/Support/ApiResponse.php` (novo), `app/Http/Middleware/AuthenticateApiToken.php` (novo), `app/Services/ApiCatalogService.php` (novo), `app/Http/Controllers/Api/{AuthController,CatalogController,PlaybackController,FavoriteController,HistoryController}.php` (novos), `app/Http/Controllers/Auth/DeviceAuthController.php` (novo), `app/Http/Resources/Api/*` (novos), `resources/views/auth/device.blade.php` (novo), migrations `2026_12_31_000003_create_api_tokens_table.php` e `2026_12_31_000004_create_device_codes_table.php` (novas), `tests/Feature/ApiAuthTest.php`, `tests/Feature/ApiCatalogTest.php`, `tests/Feature/ApiUserTest.php` (novos), `docs/api.md`, `docs/PROGRESSO.md`, `README.md`, `CLAUDE.md`.
+
+**Teste:** `php artisan test` — 88 testes, 1067 asserções, todos passando; `php artisan migrate --force` aplicou as duas migrations novas no MySQL local; `php artisan route:list --path=api` listou 31 rotas.
+
+**Como desfazer:** reverter o commit da Etapa 4 e rodar `php artisan migrate:rollback --step=2` (remove `device_codes` e `api_tokens`). Sem rollback, o código anterior ignora as tabelas novas.

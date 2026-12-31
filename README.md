@@ -78,9 +78,25 @@ php artisan test
 
 Os testes usam SQLite em memória (`phpunit.xml`) e mocks de HTTP para serviços externos.
 
+## API `/api/v1`
+
+A API JSON para o APK Android TV está disponível em `/api/v1`. A autenticação usa Bearer token próprio do TVEX (hash SHA-256 no banco, sem Sanctum) e também permite login na TV por código de 8 caracteres confirmado em `/tv/entrar`.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"seu@email.com","password":"sua_senha","device_name":"Android TV"}'
+
+curl http://127.0.0.1:8000/api/v1/home
+curl -H 'Authorization: Bearer tvex_...' http://127.0.0.1:8000/api/v1/auth/me
+```
+
+Principais grupos: autenticação (`/auth/login`, `/auth/logout`, `/auth/me`, `/auth/device`), catálogo (`/home`, `/movies`, `/cartoons`, `/documentaries`, `/series`, `/seasons`, `/episodes`, `/channels`, `/genres`, `/categories`, `/search`, `/playback/...`), favoritos (`/favorites`) e histórico (`/history`). Somente conteúdo com `MediaSource` autorizada é listado/reproduzido; usuário bloqueado perde acesso. Documentação completa em [`docs/api.md`](docs/api.md).
+
 ## Funcionalidades
 
 - Autenticação: cadastro, login, logout, recuperação e troca de senha, bloqueio de usuário.
+- API JSON `/api/v1` com Bearer token próprio, login por código da TV, catálogo, reprodução com alternativas/legendas, favoritos e histórico.
 - Início com banner dinâmico e carrosséis por popularidade, nota, lançamentos, séries, desenhos, documentários, clássicos e continue assistindo, com setas de navegação exibidas apenas quando há overflow.
 - Filmes, séries, desenhos e documentários com filtros, ordenação, paginação em português e detalhes responsivos.
 - TV ao vivo e esportes por categorias, com paginação, troca de canal e teste de transmissão.
@@ -107,16 +123,17 @@ Nenhum vídeo/canal toca sem uma `MediaSource` com `active = true` e `verified_a
 ## Estrutura
 
 ```text
-app/Http/Controllers/    Home, Movie, Series, Catalog, Channel, Player, Search, Favorite, History, Profile, Auth/, Admin/
+app/Http/Controllers/    Home, Movie, Series, Catalog, Channel, Player, Search, Favorite, History, Profile, Auth/, Admin/, Api/
 app/Http/Requests/       validação
+app/Http/Resources/Api/  respostas JSON da API
 app/Models/              Eloquent
 app/Policies/            autorização
-app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService
+app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService, ApiCatalogService
 app/Services/Contracts/  interface comum dos provedores
 app/Jobs/                importações e testes de canais
 resources/views/         layouts, components, home, movies, series, channels, player, favorites, history, profile, admin
 tests/Feature e Unit
-docs/                    fontes-autorizadas.md, integracoes.md
+docs/                    fontes-autorizadas.md, integracoes.md, api.md, PROGRESSO.md, CHANGELOG.md
 ```
 
 ## Licenças e atribuições
