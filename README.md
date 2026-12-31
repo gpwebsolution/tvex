@@ -4,7 +4,7 @@ Plataforma de filmes, séries, desenhos, documentários, esportes e TV ao vivo c
 
 ## Requisitos
 
-- PHP 8.3+ com extensões usuais do Laravel (pdo, mbstring, xml, curl, gd/imagick para avatares)
+- PHP 8.4.1+ (testado em 8.5.4) com extensões usuais do Laravel (pdo, mbstring, xml, curl, gd/imagick para avatares)
 - Composer 2
 - MySQL 8 (produção e desenvolvimento local)
 - Node.js apenas se optar por usar Vite (o layout atual usa CDN e CSS próprio)

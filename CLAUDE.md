@@ -40,7 +40,7 @@ TVEX, Movies, Series & Live TV. Plataforma com filmes, séries, desenhos, docume
 
 ### Stack
 
-- Laravel 13, PHP 8.3 ou superior, MySQL 8.
+- Laravel 13, PHP 8.4.1 ou superior (testado em 8.5.4), MySQL 8.
 - Blade, Bootstrap 5, JavaScript com Fetch API, ícones Lucide.
 - Player Video.js 8 com HLS, MP4 e legendas WebVTT.
 - Eloquent, Form Requests, Policies, Gates, Scheduler e Queues quando necessário.
@@ -247,6 +247,7 @@ Pendências conhecidas: nenhum token real de API configurado; banco de desenvolv
 | 31/12/2026 | `InternetArchiveService` monta a query string com `http_build_query` e campos `fl[]` repetidos, em vez de deixar o Laravel codificar `'fl[]' => [...]` como `fl[0]` | corrigir HTTP 400 `[UNSUPPORTED_VALUE]` para `fl` e permitir a busca real no Internet Archive |
 | 31/12/2026 | Player passa a fonte via `player.src()` com `data-source-url`/`data-source-type` e força VHS (`html5.vhs.overrideNative`) quando MSE H.264 está disponível | Chrome 159 passou a suportar HLS nativo; com `<source>` no HTML o VHS não era acionado e o seletor de qualidade ficava vazio |
 | 31/12/2026 | Catálogo de demonstração passa a fazer parte do `DatabaseSeeder` e pode ser aplicado isoladamente com `db:seed --class=DemoCatalogSeeder` | atender ao pedido de catálogo de demonstração visível no site sem remover a idempotência do seeder |
+| 31/12/2026 | Requisito de PHP alinhado para `^8.4.1` em `composer.json`/`README.md`/`CLAUDE.md`; `composer.lock` mantido com Symfony 8.2 e hash atualizado | servidor confirmado com PHP 8.5.4 e lock atual exige >= 8.4.1 |
 
 ### Decisões em aberto
 
@@ -320,3 +321,4 @@ Pendências conhecidas: nenhum token real de API configurado; banco de desenvolv
 | 31/12/2026 | Validada em Chrome headless (320/390/1440px) a paginação de pesquisa agrupada, esportes, minha lista e histórico com dados/usuário temporários (removidos ao final): links independentes preservando `q`, resumo compacto no mobile, cards contidos nas colunas e nenhum overflow horizontal ou erro de rede/console | 27 cenários sem problemas; `php artisan test` (50 testes, 627 asserções) |
 | 31/12/2026 | Catálogo de demonstração ampliado: 11 novos filmes (clássicos em domínio público The General, Sherlock Jr., A Trip to the Moon, The Cabinet of Dr. Caligari e The Phantom of the Opera; Blender Spring e Cosmos Laundromat; Superman: The Mad Scientist; documentários Duck and Cover, The Battle of San Pietro e A Trip Down Market Street Before the Fire), 2 novas séries (Caminandes com 3 episódios e Clássicos do Cinema Mudo com 3 episódios), 2 novos episódios em Curtas Blender, 3 canais oficiais (DW News, DW Español e NASA+) e imagens/logos locais; fontes documentadas e URLs verificadas com HTTP 200 | `php artisan db:seed --class=DemoCatalogSeeder` (18 filmes, 3 séries, 10 episódios, 4 canais, 32 fontes); rotas novas e players retornando HTTP 200; `php artisan test` (50 testes, 676 asserções) |
 | 31/12/2026 | Segunda ampliação do catálogo de demonstração: 10 novos filmes em domínio público/CC0 (The Kid, The Lost World, The Hunchback of Notre Dame, The Golem, Safety Last!, Steamboat Bill, Jr., Plan 9 from Outer Space, Carnival of Souls, His Girl Friday e The Little Shop of Horrors) e 3 novas séries (Comédias do Cinema Mudo com 3 episódios, Suspense e Terror Clássico com 3 episódios e Ficção Científica Clássica com 2 episódios), com capas, fundos e fontes locais verificadas (HTTP 200 no Internet Archive) e fichas em `docs/fontes-autorizadas.md`; README e CLAUDE.md atualizados | `php artisan db:seed --class=DemoCatalogSeeder` (28 filmes, 6 séries, 18 episódios, 4 canais, 50 fontes); rotas de detalhe/player/série cobertas em teste; `php artisan test` (50 testes, 739 asserções) |
+| 31/12/2026 | Etapa 0 concluída: diagnóstico registrado em `docs/PROGRESSO.md`, versão de PHP do servidor confirmada (8.5.4) e requisito alinhado para PHP 8.4.1+ em `composer.json`, `README.md` e `CLAUDE.md` | `php artisan test` (50 testes, 739 asserções), `composer validate` e `composer check-platform-reqs` |
