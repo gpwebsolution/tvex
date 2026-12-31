@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a040f"/><stop offset="1" stop-color="#dc2f02"/></linearGradient></defs>
+<rect width="1280" height="720" fill="url(#g)"/>
+<circle cx="1100" cy="140" r="260" fill="#ffffff" opacity=".08"/>
+<text x="64" y="620" font-family="Arial, sans-serif" font-size="56" font-weight="bold" fill="#ffffff">Popeye: Cooking With Gags</text>
+<text x="64" y="670" font-family="Arial, sans-serif" font-size="30" fill="#ffffff" opacity=".75">TVEX · Acervo público 1954</text>
+</svg>

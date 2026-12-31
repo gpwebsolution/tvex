@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750" viewBox="0 0 500 750">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3557"/><stop offset="1" stop-color="#457b9d"/></linearGradient></defs>
+<rect width="500" height="750" fill="url(#g)"/>
+<circle cx="430" cy="100" r="150" fill="#ffffff" opacity=".08"/>
+<text x="36" y="620" font-family="Arial, sans-serif" font-size="34" font-weight="bold" fill="#ffffff">Meet John Doe</text>
+<text x="36" y="665" font-family="Arial, sans-serif" font-size="22" fill="#ffffff" opacity=".85">1941</text>
+<text x="36" y="710" font-family="Arial, sans-serif" font-size="18" fill="#ffffff" opacity=".65">TVEX · Acervo público</text>
+</svg>
