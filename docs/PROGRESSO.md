@@ -85,7 +85,8 @@ Atualizado em: 31/12/2026
 - `README.md` documenta o comando e exemplos; `docs/api.md` atualizado para o status verificado.
 - Testes novos em `tests/Feature/CheckLinksCommandTest.php` (4 testes) cobrindo sucesso/aviso/falha, atualização de campos, `--dry-run` sem alteração, filtros `--all`/`--id`, episódios/canais e banco vazio.
 - Suíte completa: **92 testes, 1099 asserções**, todos passando. `route:cache`, `view:cache`, `route:clear` e `view:clear` sem erros.
-- Pendência externa: validação em dispositivo físico/APK real; os fluxos do site/player já foram validados anteriormente em Chrome headless e a API está coberta por testes de feature (incluindo autenticação, bloqueio, permissões de dono e visibilidade por fonte autorizada).
+- Teste de fumaça HTTP real executado com `php artisan serve` em banco SQLite temporário (removido ao final), cobrindo `/api/v1/home`, `/movies`, `/movies/{id}`, `/playback/movie/{id}`, `/auth/login`, `/auth/me`, `/favorites` (POST/GET), `/history` (POST/GET) e `/auth/device` (início/status): 8 fileiras na home, 12 filmes, reprodução de "Tears of Steel" com URL autorizada, favorito/histórico persistidos e código de TV pendente.
+- Pendência externa: validação em dispositivo físico/APK real; os fluxos do site/player já foram validados anteriormente em Chrome headless e a API está coberta por testes de feature (incluindo autenticação, bloqueio, permissões de dono e visibilidade por fonte autorizada) e pelo teste de fumaça HTTP.
 
 ## Observações de conformidade
 
