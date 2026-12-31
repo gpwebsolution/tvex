@@ -6,9 +6,11 @@ use App\Http\Requests\Admin\ImportSeriesRequest;
 use App\Http\Requests\Admin\SeriesRequest;
 use App\Models\Category;
 use App\Models\Genre;
+use App\Models\ImportRun;
 use App\Models\Series;
 use Illuminate\Http\Request;
 use App\Jobs\ImportShowFromTvMaze;
+use App\Services\TVMazeService;
 use Illuminate\Support\Str;
 
 class SeriesController extends Controller
@@ -16,9 +18,13 @@ class SeriesController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewAny', Series::class);
+        $tvmaze = app(TVMazeService::class);
         $q = trim((string) $request->input('q', ''));
         $series = Series::with('category')->withCount('seasons')->when($q !== '', fn ($query) => $query->where('title', 'like', "%{$q}%"))->latest()->paginate(20)->withQueryString();
-        return view('admin.series.index', ['series' => $series, 'q' => $q]);
+        $importQuery = trim((string) $request->input('import_q', ''));
+        $importResults = $importQuery !== '' ? $tvmaze->search($importQuery) : [];
+        $importRuns = ImportRun::where('provider', 'tvmaze')->latest()->limit(5)->get();
+        return view('admin.series.index', compact('series', 'q', 'importQuery', 'importResults', 'importRuns'));
     }
 
     public function create()

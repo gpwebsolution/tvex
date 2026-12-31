@@ -30,6 +30,7 @@ return [
 
     'tmdb' => [
         'token' => env('TMDB_TOKEN'),
+        'language' => env('TMDB_LANGUAGE', 'pt-BR'),
         'base_url' => 'https://api.themoviedb.org/3',
         'image_url' => 'https://image.tmdb.org/t/p',
     ],

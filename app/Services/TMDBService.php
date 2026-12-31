@@ -21,7 +21,9 @@ class TMDBService implements CatalogProvider
         if (! $this->configured()) {
             return [];
         }
-        $data = Cache::remember('tmdb:search:'.md5(Str::lower(trim($query))), 3600, fn () => $this->request('/search/movie', ['query' => $query]));
+        $language = $this->language();
+        $key = 'tmdb:search:'.$language.':'.md5(Str::lower(trim($query)));
+        $data = Cache::remember($key, 3600, fn () => $this->request('/search/movie', ['query' => $query, 'language' => $language]));
         return collect($data['results'] ?? [])->map(fn (array $item) => $this->normalizeMovie($item))->filter()->values()->all();
     }
 
@@ -30,7 +32,9 @@ class TMDBService implements CatalogProvider
         if (! $this->configured()) {
             return null;
         }
-        $data = Cache::remember('tmdb:movie:'.$id, 3600, fn () => $this->request('/movie/'.rawurlencode($id), ['append_to_response' => 'credits,videos']));
+        $language = $this->language();
+        $key = 'tmdb:movie:'.$language.':'.$id;
+        $data = Cache::remember($key, 3600, fn () => $this->request('/movie/'.rawurlencode($id), ['append_to_response' => 'credits,videos', 'language' => $language]));
         return $data ? $this->normalizeMovie($data, true) : null;
     }
 
@@ -61,6 +65,12 @@ class TMDBService implements CatalogProvider
                 'director' => collect($item['credits']['crew'] ?? [])->firstWhere('job', 'Director')['name'] ?? null,
             ] : [],
         ];
+    }
+
+    private function language(): string
+    {
+        $language = trim((string) config('services.tmdb.language', 'pt-BR'));
+        return $language !== '' ? $language : 'pt-BR';
     }
 
     private function imagePath(mixed $path): ?string

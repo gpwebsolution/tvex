@@ -1,6 +1,6 @@
 # Integrações externas
 
-Todas as chamadas usam `Http`, timeout, retry limitado, validação da resposta e logs sem chaves. Importações rodam em jobs na fila; o catálogo continua navegável se a API cair.
+Todas as chamadas usam `Http`, timeout, retry limitado, validação da resposta e logs sem chaves. Importações rodam em jobs na fila e registram sucesso/falha em `import_runs`, exibidos no admin; o catálogo continua navegável se a API cair. Reimportações preservam edições manuais e o admin permite buscar por nome no TMDB/TVmaze antes de importar.
 
 ## TMDB
 
@@ -9,7 +9,8 @@ Todas as chamadas usam `Http`, timeout, retry limitado, validação da resposta 
 - Uso: metadados, imagens e trailers; não fornece vídeos completos.
 - Endpoints usados: `/search/movie`, `/movie/{id}`, `/search/tv`, `/tv/{id}`.
 - Imagens: `https://image.tmdb.org/t/p/w500` e `w1280`.
-- Cache: 1 hora para buscas/detalhes.
+- Idioma: `language=pt-BR` por padrão, configurável em `TMDB_LANGUAGE` (`config('services.tmdb.language')`).
+- Cache: 1 hora para buscas/detalhes, com o idioma incluído na chave.
 - Atribuição obrigatória: "This product uses the TMDB API but is not endorsed or certified by TMDB."
 - Termos comerciais precisam de acordo; revisar antes de publicar.
 
@@ -28,6 +29,7 @@ Todas as chamadas usam `Http`, timeout, retry limitado, validação da resposta 
 - Autenticação: nenhuma para leitura.
 - Uso: pesquisa de itens e alguns vídeos.
 - Endpoint usado: `advancedsearch.php`.
+- Falhas de rede/API não são cacheadas (a próxima busca tenta novamente).
 - Conferir direitos item a item antes de cadastrar como fonte.
 
 ## Emissoras oficiais

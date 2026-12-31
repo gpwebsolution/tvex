@@ -32,6 +32,7 @@ DB_USERNAME=seu_usuario
 DB_PASSWORD=sua_senha
 MAIL_MAILER=log
 TMDB_TOKEN=
+TMDB_LANGUAGE=pt-BR
 ```
 
 ```bash
@@ -86,7 +87,7 @@ Os testes usam SQLite em memória (`phpunit.xml`) e mocks de HTTP para serviços
 - Player Video.js 8 com HLS via VHS, MP4/WebM, seletor de qualidade com modo **Automático**, faixas de áudio, legendas WebVTT, fontes alternativas, retomada de posição (somente filmes/episódios) e tratamento de erros; canal ao vivo não salva progresso.
 - Minha lista e histórico paginados (com botão para limpar todo o histórico), perfil, avatar e exclusão de conta.
 - Pesquisa global por filmes, séries, desenhos, documentários, canais e elenco/direção, com paginação independente por grupo.
-- Admin: dashboard, usuários, filmes, séries, temporadas, episódios, canais, categorias, banners, fontes, configurações e importação TMDB/TVmaze.
+- Admin: dashboard, usuários, filmes, séries, temporadas, episódios, canais, categorias, banners, fontes, configurações e importação TMDB/TVmaze com busca por nome, resultado dos jobs e preservação de edições manuais.
 - Páginas de privacidade e termos de uso (LGPD).
 - Integrações TMDB, TVmaze e Internet Archive com cache, timeout, retry e logs.
 

@@ -9,7 +9,7 @@ Atualizado em: 31/12/2026
 | 0. Ambiente e diagnóstico | Concluída | PHP do servidor confirmado (8.5.4); requisito alinhado para PHP 8.4.1+; suíte inicial validada (50 testes) |
 | 1. Links de vídeo (`MediaSourceService`) | Concluída | Redirects seguros, HEAD/GET Range, HLS+variante, falhas seguidas, fila agendada, prioridade/fallback, admin e avisos |
 | 2. Player | Concluída | Canal ao vivo sem retomada/salvamento, qualidade automática, áudio, `ended` único e limpeza de histórico |
-| 3. Importações (TMDB, TVmaze, Internet Archive) | Não iniciada | |
+| 3. Importações (TMDB, TVmaze, Internet Archive) | Concluída | TMDB pt-BR/cache por idioma, Archive sem cachear falha, resultado de jobs no admin, reimportação preserva edições e busca por nome |
 | 4. API `/api/v1` | Não iniciada | |
 | 5. Verificação final | Não iniciada | |
 
@@ -57,16 +57,16 @@ Atualizado em: 31/12/2026
 - Histórico ganhou o botão **Limpar histórico** (`DELETE /historico`), apagando apenas os registros do usuário autenticado; remoção individual continua disponível.
 - Testes adicionados em `tests/Feature/MediaAndPlayerTest.php` e `tests/Feature/UserFeaturesTest.php` cobrindo canal ao vivo, histórico de canal sem progresso, script do player (Automático/ended único) e limpeza de histórico; suíte completa com **67 testes, 834 asserções** passando.
 
+## Etapa 3 — importações (corrigida)
+
+- TMDB passa a enviar `language=pt-BR` (configurável em `TMDB_LANGUAGE`) nas buscas e detalhes; chaves de cache incluem o idioma.
+- Internet Archive não guarda mais `[]` quando a requisição falha; respostas bem-sucedidas (inclusive vazias) continuam em cache por 1 hora.
+- Jobs `ImportMovieFromTmdb` e `ImportShowFromTvMaze` registram sucesso/falha na nova tabela `import_runs`; falhas de API e `failed()` aparecem no admin em "Últimas importações".
+- Reimportações usam `firstOrNew` e só preenchem campos vazios, preservando título, slug, sinopse, créditos, gêneros, temporadas e episódios editados manualmente; novos episódios/temporadas continuam sendo adicionados.
+- Admin de filmes e séries ganhou busca por nome no TMDB/TVmaze (`import_q`) com lista de resultados e botão **Importar**; o endpoint de importação por ID continua disponível.
+- Testes adicionados em `tests/Feature/ApiServicesTest.php` cobrindo idioma/cache TMDB, Archive sem cache de erro, preservação de edições, resultado dos jobs no admin e busca por nome; suíte completa com **73 testes, 870 asserções** passando; migration `import_runs` aplicada no MySQL local.
+
 ## Problemas confirmados nas demais etapas (a corrigir)
-
-### Etapa 3 — importações
-
-- `app/Services/TMDBService.php:24,33`: chamadas não enviam `language=pt-BR` e a chave de cache não inclui idioma.
-- `app/Services/InternetArchiveService.php:15-35`: `Cache::remember` guarda `[]` quando a requisição falha (cache negativo de erro).
-- `app/Jobs/ImportMovieFromTmdb.php:22-24` e `ImportShowFromTvMaze.php:24-26`: retorno silencioso quando a API falha; sem `failed()`/registro de resultado no admin.
-- `app/Jobs/ImportMovieFromTmdb.php:26-40` e `ImportShowFromTvMaze.php:28-49`: `updateOrCreate` sobrescreve edições manuais em reimportação.
-- `resources/views/admin/movies/index.blade.php:7` e `resources/views/admin/series/index.blade.php:7`: importação exige ID manual, sem busca por nome e escolha do resultado.
-- `README.md` já cita `queue:work` e `schedule:work`, mas a necessidade de ambos para importações/verificações precisa ficar explícita na documentação.
 
 ### Etapa 4 — API `/api/v1`
 
@@ -87,9 +87,9 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Iniciar a Etapa 3 (importações): corrigir TMDB (idioma/cache), Internet Archive (não cachear erro), falhas de jobs, preservar edições manuais na reimportação e busca por nome no admin.
-2. Escrever testes que falham antes da correção; atualizar `docs/PROGRESSO.md`, `docs/CHANGELOG.md` e `README.md`.
-3. Commitar a Etapa 3 somente após `php artisan test` passando.
+1. Iniciar a Etapa 4 (API `/api/v1`): instalar/confirmar Sanctum, configurar `routes/api.php` e `bootstrap/app.php`, criar Resources/controllers, autenticação por dispositivo/código da TV e endpoints de catálogo, detalhes, reprodução, favoritos e histórico, sempre usando `MediaSource::authorized()`.
+2. Escrever testes que falham antes da implementação; atualizar `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/api.md` e `README.md`.
+3. Commitar a Etapa 4 somente após `php artisan test` passando.
 
 ## Pendências
 

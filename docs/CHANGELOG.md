@@ -51,3 +51,22 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 67 testes, 834 asserções, todos passando; `node --check public/js/player.js` e `php artisan view:cache` sem erros.
 
 **Como desfazer:** reverter o commit da Etapa 2; não há migration nesta etapa.
+
+## Etapa 3 — importações (TMDB, TVmaze, Internet Archive)
+
+**Problema:** TMDB era consultado sem `language=pt-BR` e o cache não considerava o idioma; Internet Archive cacheava `[]` após falha; jobs de importação retornavam em silêncio sem registrar resultado no admin; reimportações sobrescreviam edições manuais; o admin exigia ID manual sem busca por nome.
+
+**Causa:** `TMDBService` montava chamadas/chaves sem idioma; `InternetArchiveService` usava `Cache::remember` guardando o resultado vazio da falha; jobs usavam `updateOrCreate` com todos os campos e não tinham `failed()`/log; telas administrativas só tinham campo numérico de ID.
+
+**Solução:**
+- `TMDBService` envia `language` (padrão `pt-BR`, config `services.tmdb.language`/`TMDB_LANGUAGE`) em busca e detalhe e inclui o idioma nas chaves de cache; `.env.example` e README atualizados.
+- `InternetArchiveService` só coloca respostas bem-sucedidas no cache; falhas retornam `[]` sem envenenar a próxima tentativa.
+- Nova migration `2026_12_31_000002_create_import_runs_table.php` e model `ImportRun`; jobs gravam sucesso/falha e implementam `failed()`; admin exibe as últimas importações com status e mensagem.
+- Reimportação preserva campos existentes não vazios (`firstOrNew` + preenchimento apenas de lacunas), inclusive séries, temporadas, episódios e gêneros/editores manuais.
+- Busca por nome no admin via `import_q` (`TMDBService::search` / `TVMazeService::search`) com resultados e botão **Importar**; endpoint de importação por ID foi mantido.
+
+**Arquivos alterados:** `app/Services/TMDBService.php`, `app/Services/InternetArchiveService.php`, `app/Jobs/ImportMovieFromTmdb.php`, `app/Jobs/ImportShowFromTvMaze.php`, `app/Models/ImportRun.php` (novo), `database/migrations/2026_12_31_000002_create_import_runs_table.php` (nova), `app/Http/Controllers/Admin/MovieController.php`, `app/Http/Controllers/Admin/SeriesController.php`, `resources/views/admin/movies/index.blade.php`, `resources/views/admin/series/index.blade.php`, `config/services.php`, `.env.example`, `tests/Feature/ApiServicesTest.php`, `README.md`, `CLAUDE.md`, `docs/PROGRESSO.md`, `docs/integracoes.md`.
+
+**Teste:** `php artisan test` — 73 testes, 870 asserções, todos passando; `php artisan migrate --force` aplicou `import_runs` no MySQL local; `php artisan view:cache` e `node --check public/js/player.js` sem erros.
+
+**Como desfazer:** reverter o commit da Etapa 3 e rodar `php artisan migrate:rollback --step=1` (remove a tabela `import_runs`). Sem rollback, o código anterior ignora a tabela.

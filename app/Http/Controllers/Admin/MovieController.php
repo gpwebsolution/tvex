@@ -6,9 +6,11 @@ use App\Http\Requests\Admin\ImportMovieRequest;
 use App\Http\Requests\Admin\MovieRequest;
 use App\Models\Category;
 use App\Models\Genre;
+use App\Models\ImportRun;
 use App\Models\Movie;
 use Illuminate\Http\Request;
 use App\Jobs\ImportMovieFromTmdb;
+use App\Services\TMDBService;
 use Illuminate\Support\Str;
 
 class MovieController extends Controller
@@ -16,9 +18,14 @@ class MovieController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewAny', Movie::class);
+        $tmdb = app(TMDBService::class);
         $q = trim((string) $request->input('q', ''));
         $movies = Movie::with('category')->when($q !== '', fn ($query) => $query->where('title', 'like', "%{$q}%"))->latest()->paginate(20)->withQueryString();
-        return view('admin.movies.index', ['movies' => $movies, 'q' => $q]);
+        $importQuery = trim((string) $request->input('import_q', ''));
+        $importConfigured = $tmdb->configured();
+        $importResults = $importQuery !== '' && $importConfigured ? $tmdb->search($importQuery) : [];
+        $importRuns = ImportRun::where('provider', 'tmdb')->latest()->limit(5)->get();
+        return view('admin.movies.index', compact('movies', 'q', 'importQuery', 'importConfigured', 'importResults', 'importRuns'));
     }
 
     public function create()
