@@ -7,7 +7,7 @@ Atualizado em: 31/12/2026
 | Etapa | Status | Resumo |
 |---|---|---|
 | 0. Ambiente e diagnóstico | Concluída | PHP do servidor confirmado (8.5.4); requisito alinhado para PHP 8.4.1+; suíte inicial validada (50 testes) |
-| 1. Links de vídeo (`MediaSourceService`) | Não iniciada | |
+| 1. Links de vídeo (`MediaSourceService`) | Concluída | Redirects seguros, HEAD/GET Range, HLS+variante, falhas seguidas, fila agendada, prioridade/fallback, admin e avisos |
 | 2. Player | Não iniciada | |
 | 3. Importações (TMDB, TVmaze, Internet Archive) | Não iniciada | |
 | 4. API `/api/v1` | Não iniciada | |
@@ -39,16 +39,17 @@ Atualizado em: 31/12/2026
 - `composer check-platform-reqs`: requisitos atendidos no PHP 8.5.4 local.
 - `php artisan test`: 50 testes, 739 asserções, todos passando.
 
-### Problemas confirmados no código (a corrigir nas próximas etapas)
+## Etapa 1 — links de vídeo (corrigida)
 
-#### Etapa 1 — links de vídeo
+- `app/Services/MediaSourceService.php`: segue até 5 redirecionamentos validando cada destino com `isSafeUrl`; faz `HEAD` e usa `GET` com `Range` e leitura limitada quando `HEAD` não é aceito; valida `Content-Type`; em HLS exige `#EXTM3U` e testa uma variante; avisa sobre HLS sem CORS.
+- Migration `2026_12_31_000001_add_verification_fields_to_media_sources.php`: campos `priority`, `last_tested_at`, `last_test_error`, `last_test_warning`, `consecutive_failures` e `auto_disabled`.
+- `MediaSourceService::verify()`: uma falha apaga `verified_at`/`verified_by`; desativa somente após 3 falhas seguidas; sucesso reseta falhas e reativa fonte desativada automaticamente.
+- `app/Jobs/VerifyMediaSource.php`, comando `tvex:verify-sources` e agendamento diário no `routes/console.php`; `ChannelService` testa fontes em ordem de prioridade e faz fallback.
+- `playableSources()` ordena por prioridade; `PlayerController`/view/`public/js/player.js` recebem alternativas e trocam automaticamente em erro de reprodução.
+- Admin de fontes: prioridade, status, último teste, motivo da falha, avisos de HTTP em HTTPS e HLS sem CORS, botão "Testar todas".
+- Testes: `tests/Feature/MediaSourceVerificationTest.php` (13 testes) e suíte completa com **63 testes, 813 asserções** passando; migration aplicada no MySQL local; `node --check` e `view:cache` OK.
 
-- `app/Services/MediaSourceService.php:49-60`: `verifyUrl()` faz apenas `HEAD`, desabilita redirecionamentos (`allow_redirects => false`) e aceita qualquer status `200..399` como sucesso, sem validar o destino.
-- `app/Services/MediaSourceService.php:62-73`: uma única falha apaga `verified_at` e `verified_by`; não há contagem de falhas, último teste, erro ou desativação após 3 falhas.
-- `routes/console.php`: agendador só executa `tvex:prune-api-logs`; não agenda verificação de fontes de filmes, episódios e canais.
-- `app/Services/MediaSourceService.php:80-82` e `app/Http/Controllers/PlayerController.php:14-86`: seleciona uma fonte por `verified_at`, sem prioridade nem troca automática em caso de falha.
-- `app/Http/Controllers/Admin/MediaSourceController.php` e `resources/views/admin/sources/index.blade.php`: não exibem status/último teste/motivo da falha nem botão "testar todas".
-- Não há aviso sobre URL HTTP em site HTTPS (mixed content) nem sobre HLS sem CORS.
+## Problemas confirmados nas demais etapas (a corrigir)
 
 #### Etapa 2 — player
 
@@ -85,9 +86,9 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Iniciar a Etapa 1 (`MediaSourceService`) com teste que falha antes da correção, cobrindo redirecionamentos, SSRF por salto, verificação, falhas seguidas e prioridade de fontes.
-2. Atualizar `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/api.md` e documentação de configuração durante cada etapa.
-3. Commitar a Etapa 1 somente após `php artisan test` passando.
+1. Iniciar a Etapa 2 (player): impedir salvar/retomar posição em canal ao vivo, adicionar "Automático" no seletor de qualidade e remover salvamento duplicado no evento `ended`.
+2. Escrever testes que falham antes da correção; atualizar `docs/PROGRESSO.md` e `docs/CHANGELOG.md`.
+3. Commitar a Etapa 2 somente após `php artisan test` passando.
 
 ## Pendências
 

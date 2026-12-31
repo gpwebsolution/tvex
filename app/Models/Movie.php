@@ -13,7 +13,7 @@ class Movie extends Model
     public function genres() { return $this->morphToMany(Genre::class, "genreable"); }
     public function category() { return $this->belongsTo(Category::class); }
     public function sources() { return $this->morphMany(MediaSource::class, "playable"); }
-    public function playableSources() { return $this->sources()->authorized(); }
+    public function playableSources() { return $this->sources()->authorized()->prioritized(); }
     public function favorites() { return $this->morphMany(Favorite::class, 'watchable'); }
     public function histories() { return $this->morphMany(WatchHistory::class, 'watchable'); }
     public function scopeKind($q, string $kind) { return $q->where('kind', $kind); }

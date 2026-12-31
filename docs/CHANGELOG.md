@@ -15,3 +15,22 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 50 testes, 739 asserções, todos passando; `composer validate --no-check-publish` válido; `composer check-platform-reqs` sem falhas.
 
 **Como desfazer:** restaurar `composer.json`, `composer.lock`, `README.md` e `CLAUDE.md` do commit anterior e remover os arquivos de documentação criados (`docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/api.md`), ou reverter o commit da Etapa 0.
+
+## Etapa 1 — links de vídeo
+
+**Problema:** verificação aceitava 3xx sem seguir/validar destino, só usava HEAD, não validava Content-Type/HLS, apagava `verified_at` na primeira falha, não tinha histórico de testes, fila agendada, prioridade/fallback entre fontes, avisos de HTTP/CORS nem diagnóstico completo no admin.
+
+**Causa:** `MediaSourceService::verifyUrl()` fazia uma única requisição HEAD com `allow_redirects=false` e checava apenas faixa `200..399`; não existiam campos de diagnóstico nem `priority`; `playableSources` não ordenava; o agendador só executava `tvex:prune-api-logs`.
+
+**Solução:**
+- `MediaSourceService`: segue até 5 redirects validando cada destino; fallback para GET com `Range` e leitura limitada; valida Content-Type; HLS exige `#EXTM3U` e testa variante; registra aviso de CORS.
+- Nova migration `2026_12_31_000001_add_verification_fields_to_media_sources.php` com prioridade, último teste, erro, aviso, falhas seguidas e desativação automática.
+- `verify()` apaga `verified_at` em cada falha, desativa após 3 falhas e reativa ao voltar a funcionar.
+- Job `VerifyMediaSource`, comando `tvex:verify-sources` agendado diariamente e botão "Testar todas" no admin; fontes ordenadas por prioridade e player com fallback automático.
+- Admin exibe status, último teste, falha, avisos de HTTP em HTTPS e HLS sem CORS; campo de prioridade no cadastro/edição.
+
+**Arquivos alterados:** `app/Services/MediaSourceService.php`, `app/Services/ChannelService.php`, `app/Models/MediaSource.php`, `app/Models/Movie.php`, `app/Models/Episode.php`, `app/Models/Channel.php`, `app/Jobs/VerifyMediaSource.php` (novo), `app/Http/Controllers/Admin/MediaSourceController.php`, `app/Http/Controllers/PlayerController.php`, `app/Http/Requests/Admin/StoreMediaSourceRequest.php`, `app/Http/Requests/Admin/UpdateMediaSourceRequest.php`, `routes/console.php`, `routes/web.php`, `resources/views/admin/sources/index.blade.php`, `resources/views/admin/sources/edit.blade.php`, `resources/views/player/show.blade.php`, `public/js/player.js`, `database/migrations/2026_12_31_000001_add_verification_fields_to_media_sources.php` (nova), `tests/Feature/MediaSourceVerificationTest.php` (novo), `tests/Feature/MediaAndPlayerTest.php`, `tests/Feature/UserFeaturesTest.php`, `README.md`, `CLAUDE.md`, `docs/PROGRESSO.md`, `docs/fontes-autorizadas.md`.
+
+**Teste:** `php artisan test` — 63 testes, 813 asserções, todos passando; `php artisan migrate --force` aplicou a migration no MySQL local; `node --check public/js/player.js` e `php artisan view:cache` sem erros.
+
+**Como desfazer:** reverter o commit da Etapa 1 e rodar `php artisan migrate:rollback --step=1` (remove os novos campos de `media_sources`). Sem rollback, o código anterior ignora as colunas extras.

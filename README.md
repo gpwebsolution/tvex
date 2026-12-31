@@ -59,7 +59,9 @@ php artisan queue:work
 php artisan schedule:work
 ```
 
-O agendador executa diariamente `php artisan tvex:prune-api-logs`, que remove logs de API com mais de 30 dias.
+O worker é necessário para importações TMDB/TVmaze, verificação de fontes ("Testar todas" no admin e `tvex:verify-sources`) e demais jobs. O agendador executa diariamente `php artisan tvex:verify-sources`, que enfileira o teste das fontes ativas (ou desativadas automaticamente) de filmes, episódios e canais, e `php artisan tvex:prune-api-logs`, que remove logs de API com mais de 30 dias.
+
+Fontes são verificadas com `HEAD`/`GET Range`, redirecionamentos seguros (até 5), checagem de `Content-Type`, `#EXTM3U`/variante em HLS e aviso de CORS. Uma falha apaga `verified_at`; a fonte só é desativada automaticamente após 3 falhas seguidas. Múltiplas fontes usam `priority` (maior primeiro) e o player troca para a próxima fonte automaticamente em caso de erro.
 
 Em produção, rode o worker com Supervisor e o scheduler no cron:
 

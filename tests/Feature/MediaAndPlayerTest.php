@@ -105,7 +105,7 @@ class MediaAndPlayerTest extends TestCase
         }
         $this->assertTrue($media->isSafeUrl('https://93.184.216.34/video.m3u8'));
         $this->assertTrue($media->isSafeUrl('https://[2001:4860:4860::8888]/video.m3u8'));
-        Http::fake(['*' => Http::response('', 200)]);
+        Http::fake(['*' => Http::response("#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nseg.ts\n", 200, ['Content-Type' => 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin' => '*'])]);
         $movie = Movie::create(['title' => 'M', 'slug' => 'm', 'kind' => 'standard']);
         $source = $this->source($movie, ['verified_at' => null, 'url' => 'https://93.184.216.34/video.m3u8']);
         $this->assertTrue($media->verify($source));

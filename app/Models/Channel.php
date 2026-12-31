@@ -11,7 +11,7 @@ class Channel extends Model
     protected $guarded = ['id'];
     public function category() { return $this->belongsTo(ChannelCategory::class, "channel_category_id"); }
     public function sources() { return $this->morphMany(MediaSource::class, "playable"); }
-    public function playableSources() { return $this->sources()->authorized(); }
+    public function playableSources() { return $this->sources()->authorized()->prioritized(); }
     public function favorites() { return $this->morphMany(Favorite::class, 'watchable'); }
     public function histories() { return $this->morphMany(WatchHistory::class, 'watchable'); }
     public function scopeActive($q) { return $q->where('active', true); }

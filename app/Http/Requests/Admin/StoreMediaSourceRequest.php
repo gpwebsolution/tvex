@@ -15,6 +15,7 @@ class StoreMediaSourceRequest extends FormRequest
             'playable_id' => ['required', 'integer'],
             'url' => ['required', 'url:http,https', 'max:2048'],
             'format' => ['required', 'in:hls,mp4,webm'],
+            'priority' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'license' => ['required', 'string', 'max:255'],
             'rights_holder' => ['required', 'string', 'max:255'],
             'license_type' => ['required', Rule::in(array_keys(MediaSourceController::LICENSE_TYPES))],

@@ -23,6 +23,7 @@
       data-save-url="{{ auth()->check() ? route('history.update') : '' }}"
       data-source-url="{{ $source->url }}"
       data-source-type="{{ $source->format === 'hls' ? 'application/x-mpegURL' : ($source->format === 'webm' ? 'video/webm' : 'video/mp4') }}"
+      data-sources="{{ json_encode($playerSources, JSON_UNESCAPED_SLASHES) }}"
     >
       @foreach((array) ($source->subtitles ?? []) as $track)
         @if(!empty($track['url']))

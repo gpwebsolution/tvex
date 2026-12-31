@@ -13,12 +13,14 @@ class PlayerController extends Controller
 
     public function movie(Request $request, Movie $movie)
     {
-        $source = $this->media->playableSource($movie);
+        $sources = $this->media->playableSources($movie);
+        $source = $sources->first();
         abort_unless($source, 404);
         $history = $this->historyFor($request, $movie);
         return view('player.show', [
             'playable' => $movie,
             'source' => $source,
+            'playerSources' => $this->playerSources($sources),
             'title' => $movie->title,
             'subtitle' => $movie->released_on?->year,
             'backUrl' => route('movies.show', $movie),
@@ -32,7 +34,8 @@ class PlayerController extends Controller
     public function episode(Request $request, Episode $episode)
     {
         $episode->load(['season.series', 'playableSources']);
-        $source = $episode->playableSources->first();
+        $sources = $episode->playableSources;
+        $source = $sources->first();
         abort_unless($source, 404);
         $series = $episode->season->series;
         $siblings = Episode::query()
@@ -54,6 +57,7 @@ class PlayerController extends Controller
         return view('player.show', [
             'playable' => $episode,
             'source' => $source,
+            'playerSources' => $this->playerSources($sources),
             'title' => $series->title.' — '.$episode->title,
             'subtitle' => 'Temporada '.$episode->season->number.' · Episódio '.$episode->number,
             'backUrl' => route('series.show', $series),
@@ -68,13 +72,15 @@ class PlayerController extends Controller
     {
         abort_unless($channel->active, 404);
         $channel->load(['category', 'playableSources']);
-        $source = $channel->playableSources->first();
+        $sources = $channel->playableSources;
+        $source = $sources->first();
         abort_unless($source, 404);
         $history = $this->historyFor($request, $channel);
 
         return view('player.show', [
             'playable' => $channel,
             'source' => $source,
+            'playerSources' => $this->playerSources($sources),
             'title' => $channel->name,
             'subtitle' => $channel->category?->name.' · Ao vivo',
             'backUrl' => route('channels.show', $channel),
@@ -94,5 +100,22 @@ class PlayerController extends Controller
             ->where('watchable_type', $playable->getMorphClass())
             ->where('watchable_id', $playable->id)
             ->first();
+    }
+
+    private function playerSources($sources): array
+    {
+        return $sources->map(fn ($source) => [
+            'url' => $source->url,
+            'type' => $this->mimeType($source->format),
+        ])->values()->all();
+    }
+
+    private function mimeType(string $format): string
+    {
+        return match ($format) {
+            'hls' => 'application/x-mpegURL',
+            'webm' => 'video/webm',
+            default => 'video/mp4',
+        };
     }
 }

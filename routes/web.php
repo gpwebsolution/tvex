@@ -88,6 +88,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/fontes', [Admin\MediaSourceController::class, 'index'])->name('sources.index');
     Route::get('/fontes/{source}/editar', [Admin\MediaSourceController::class, 'edit'])->name('sources.edit');
     Route::post('/fontes', [Admin\MediaSourceController::class, 'store'])->name('sources.store');
+    Route::post('/fontes/testar-todas', [Admin\MediaSourceController::class, 'testAll'])->name('sources.test-all');
     Route::put('/fontes/{source}', [Admin\MediaSourceController::class, 'update'])->name('sources.update');
     Route::delete('/fontes/{source}', [Admin\MediaSourceController::class, 'destroy'])->name('sources.destroy');
     Route::post('/fontes/{source}/testar', [Admin\MediaSourceController::class, 'test'])->name('sources.test');

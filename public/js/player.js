@@ -15,15 +15,27 @@
       };
     }
     var player = window.videojs(video, options);
-    if (video.dataset.sourceUrl) {
-      player.src({ src: video.dataset.sourceUrl, type: video.dataset.sourceType || 'video/mp4' });
-    }
     var errorBox = document.getElementById('tvex-player-error');
     var saveUrl = video.dataset.saveUrl;
     var watchableType = video.dataset.watchableType;
     var watchableId = video.dataset.watchableId;
     var resume = parseInt(video.dataset.resume || '0', 10);
     var lastSave = 0;
+    var sources = [];
+    try {
+      var parsedSources = JSON.parse(video.dataset.sources || '[]');
+      if (Array.isArray(parsedSources)) sources = parsedSources;
+    } catch (e) {}
+    if (!sources.length && video.dataset.sourceUrl) {
+      sources = [{ url: video.dataset.sourceUrl, type: video.dataset.sourceType || 'video/mp4' }];
+    }
+    var sourceIndex = 0;
+
+    function loadSource() {
+      var current = sources[sourceIndex];
+      if (!current) return;
+      player.src({ src: current.url, type: current.type || 'video/mp4' });
+    }
 
     function showError(message) {
       if (!errorBox) return;
@@ -72,6 +84,14 @@
       }
     });
     player.on('error', function () {
+      if (sourceIndex < sources.length - 1) {
+        sourceIndex++;
+        showError('Fonte indisponível. Tentando fonte alternativa...');
+        loadSource();
+        var attempt = player.play();
+        if (attempt && typeof attempt.catch === 'function') attempt.catch(function () {});
+        return;
+      }
       var err = player.error();
       var messages = {
         1: 'Reprodução interrompida pelo usuário.',
@@ -81,6 +101,9 @@
         5: 'Conteúdo indisponível no momento.'
       };
       showError(messages[err && err.code] || 'Não foi possível reproduzir este conteúdo.');
+    });
+    player.on('playing', function () {
+      if (errorBox) errorBox.classList.add('d-none');
     });
     function setupQuality() {
       var select = document.getElementById('tvex-quality');
@@ -134,5 +157,6 @@
     }
     player.on('loadedmetadata', function () { setupQuality(); setupAudio(); });
     window.addEventListener('beforeunload', function () { saveProgress(true); });
+    if (sources.length) loadSource();
   });
 })();

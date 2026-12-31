@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreMediaSourceRequest;
 use App\Http\Requests\Admin\UpdateMediaSourceRequest;
+use App\Jobs\VerifyMediaSource;
 use App\Models\Channel;
 use App\Models\Episode;
 use App\Models\MediaSource;
@@ -33,8 +34,14 @@ class MediaSourceController extends Controller
         unset($data['playable_type'], $data['playable_id']);
         $data['subtitles'] = $this->parseSubtitles($request->input('subtitles'));
         $data['active'] = $request->boolean('active');
+        $data['priority'] = (int) ($data['priority'] ?? 0);
         $data['verified_at'] = null;
         $data['verified_by'] = null;
+        $data['last_tested_at'] = null;
+        $data['last_test_error'] = null;
+        $data['last_test_warning'] = null;
+        $data['consecutive_failures'] = 0;
+        $data['auto_disabled'] = false;
         if (! $media->authorizeUrl($data['url'], $data['license'])) {
             return back()->withErrors(['url' => 'URL inválida ou não permitida (use http/https público).'])->withInput();
         }
@@ -49,11 +56,25 @@ class MediaSourceController extends Controller
         if (! $media->authorizeUrl($data['url'], $data['license'])) {
             return back()->withErrors(['url' => 'URL inválida ou não permitida.'])->withInput();
         }
-        $data['active'] = $request->boolean('active');
+        $active = $request->boolean('active');
+        $data['active'] = $active;
+        $data['priority'] = (int) ($data['priority'] ?? $source->priority);
         $data['subtitles'] = $this->parseSubtitles($request->input('subtitles'));
-        $urlChanged = $source->url !== $data['url'];
-        $data['verified_at'] = $urlChanged ? null : $source->verified_at;
-        $data['verified_by'] = $urlChanged ? null : $source->verified_by;
+        $urlChanged = $source->url !== $data['url'] || $source->format !== $data['format'];
+        if ($urlChanged) {
+            $data['verified_at'] = null;
+            $data['verified_by'] = null;
+            $data['last_tested_at'] = null;
+            $data['last_test_error'] = null;
+            $data['last_test_warning'] = null;
+            $data['consecutive_failures'] = 0;
+            $data['auto_disabled'] = false;
+        } elseif ($active && (! $source->active || $source->auto_disabled)) {
+            $data['auto_disabled'] = false;
+            $data['consecutive_failures'] = 0;
+        } elseif (! $active) {
+            $data['auto_disabled'] = false;
+        }
         $source->update($data);
         return back()->with('status', 'Fonte atualizada.');
     }
@@ -70,6 +91,19 @@ class MediaSourceController extends Controller
         $this->authorize('update', $source);
         $ok = $media->verify($source);
         return back()->with('status', $ok ? 'Fonte disponível e verificada.' : 'Fonte indisponível; verificação removida.');
+    }
+
+    public function testAll()
+    {
+        $this->authorize('viewAny', MediaSource::class);
+        $ids = MediaSource::query()
+            ->testable()
+            ->whereHasMorph('playable', [Movie::class, Episode::class, Channel::class])
+            ->pluck('id');
+        foreach ($ids as $sourceId) {
+            VerifyMediaSource::dispatch($sourceId);
+        }
+        return back()->with('status', $ids->count().' fonte(s) enfileirada(s) para teste.');
     }
 
     public const LICENSE_TYPES = [

@@ -71,4 +71,6 @@ Antes de ativar qualquer vídeo ou canal, preencha uma ficha. Sem ficha, a fonte
 
 ## Campos obrigatórios no sistema
 
-Cadastre em **Admin → Fontes de mídia** (e registre a ficha abaixo): título, URL, detentor dos direitos (`rights_holder`), tipo de licença (`license_type`), resumo da licença (`license`), prova (`rights_url`), territórios (`territories`), validade (`valid_until`) e responsável pela verificação (`verified_by`, preenchido ao testar). A fonte só reproduz com todos os campos preenchidos, `active = true`, `verified_at` preenchido e validade não vencida.
+Cadastre em **Admin → Fontes de mídia** (e registre a ficha abaixo): título, URL, detentor dos direitos (`rights_holder`), tipo de licença (`license_type`), resumo da licença (`license`), prova (`rights_url`), territórios (`territories`), validade (`valid_until`), prioridade (`priority`) e responsável pela verificação (`verified_by`, preenchido ao testar). A fonte só reproduz com todos os campos preenchidos, `active = true`, `verified_at` preenchido e validade não vencida.
+
+Ao testar, o sistema registra `last_tested_at`, `last_test_error`, `last_test_warning` e `consecutive_failures`. Qualquer falha apaga `verified_at`; após 3 falhas seguidas a fonte é desativada automaticamente (`auto_disabled = true`). Use prioridades diferentes para várias fontes do mesmo conteúdo; a maior prioridade é tentada primeiro e o player troca para a próxima em caso de erro. Revise também os avisos do admin para URLs HTTP em site HTTPS e HLS sem CORS.

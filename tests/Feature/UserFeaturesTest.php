@@ -257,7 +257,7 @@ class UserFeaturesTest extends TestCase
 
     public function test_admin_media_sources_require_license_and_pass_ssrf_test(): void
     {
-        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 200)]);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 200, ['Content-Type' => 'video/mp4'])]);
         $role = Role::create(['name' => 'admin', 'label' => 'Administrador']);
         $admin = User::create(['name' => 'Admin', 'email' => 'admin2@example.com', 'password' => 'segredo123']);
         $admin->forceFill(['role_id' => $role->id])->save();
@@ -310,7 +310,7 @@ class UserFeaturesTest extends TestCase
 
     public function test_admin_channel_stream_test_updates_status(): void
     {
-        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 200)]);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response("#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nseg.ts\n", 200, ['Content-Type' => 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin' => '*'])]);
         $role = Role::create(['name' => 'admin', 'label' => 'Administrador']);
         $admin = User::create(['name' => 'Admin', 'email' => 'admin3@example.com', 'password' => 'segredo123']);
         $admin->forceFill(['role_id' => $role->id])->save();

@@ -9,13 +9,18 @@ class ChannelService
 
     public function testStream(Channel $channel): bool
     {
-        $source = $channel->sources()->where('active', true)->orderByDesc('id')->first();
-        if (! $source) {
+        $sources = $channel->sources()->where('active', true)->prioritized()->get();
+        if ($sources->isEmpty()) {
             $channel->forceFill(['status' => 'offline'])->save();
             return false;
         }
-        $ok = $this->media->verify($source);
-        $channel->forceFill(['status' => $ok ? 'online' : 'offline'])->save();
-        return $ok;
+        foreach ($sources as $source) {
+            if ($this->media->verify($source)) {
+                $channel->forceFill(['status' => 'online'])->save();
+                return true;
+            }
+        }
+        $channel->forceFill(['status' => 'offline'])->save();
+        return false;
     }
 }
