@@ -8,6 +8,7 @@ use App\Models\Favorite;
 use App\Models\Movie;
 use App\Models\Series;
 use App\Services\ApiCatalogService;
+use App\Services\ProfileService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -15,12 +16,13 @@ use Illuminate\Http\Request;
 
 class FavoriteController extends Controller
 {
-    public function __construct(private ApiCatalogService $catalog) {}
+    public function __construct(private ApiCatalogService $catalog, private ProfileService $profiles) {}
 
     public function index(Request $request)
     {
         $perPage = (int) ($request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:50']])['per_page'] ?? 12);
-        $favorites = $request->user()->favorites()
+        $profile = $this->profiles->active($request);
+        $favorites = $profile->favorites()
             ->with(['watchable' => function (MorphTo $morphTo) {
                 $morphTo->morphWith([
                     Movie::class => ['genres', 'category', 'playableSources'],
@@ -48,14 +50,14 @@ class FavoriteController extends Controller
             'series' => $this->catalog->resolveSeries((string) $data['id']),
             'channel' => $this->catalog->resolveChannel((string) $data['id']),
         };
-        $user = $request->user();
-        $favorite = $user->favorites()
+        $profile = $this->profiles->active($request);
+        $favorite = $profile->favorites()
             ->where('watchable_type', $model->getMorphClass())
             ->where('watchable_id', $model->id)
             ->first();
         $created = false;
         if (! $favorite) {
-            $favorite = $user->favorites()->create([
+            $favorite = $profile->favorites()->create([
                 'watchable_type' => $model->getMorphClass(),
                 'watchable_id' => $model->id,
             ]);
@@ -67,8 +69,9 @@ class FavoriteController extends Controller
 
     public function destroy(Request $request, Favorite $favorite)
     {
-        if ($favorite->user_id !== $request->user()->id) {
-            return ApiResponse::error('forbidden', 'Este favorito não pertence ao usuário.', 403);
+        $profile = $this->profiles->active($request);
+        if ($favorite->user_id !== $request->user()->id || (int) $favorite->profile_id !== (int) $profile->id) {
+            return ApiResponse::error('forbidden', 'Este favorito não pertence ao perfil ativo.', 403);
         }
         $favorite->delete();
 

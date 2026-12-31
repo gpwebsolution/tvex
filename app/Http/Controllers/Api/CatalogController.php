@@ -14,6 +14,8 @@ use App\Models\Genre;
 use App\Models\Movie;
 use App\Models\Series;
 use App\Services\ApiCatalogService;
+use App\Services\ContentAccessService;
+use App\Services\ProfileContext;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -198,10 +200,14 @@ class CatalogController extends Controller
         return ApiResponse::data(Category::query()->orderBy('name')->get(['id', 'name', 'slug'])->all());
     }
 
-    public function channelCategories()
+    public function channelCategories(ContentAccessService $access, ProfileContext $context)
     {
+        $profile = $context->profile();
         $categories = ChannelCategory::query()
-            ->withCount(['channels' => fn ($q) => $q->where('active', true)->whereHas('sources', fn ($s) => $s->authorized())])
+            ->withCount(['channels' => function ($query) use ($access, $profile) {
+                $query->where('active', true)->whereHas('sources', fn ($s) => $s->authorized());
+                $access->constrainChannels($query, $profile);
+            }])
             ->orderBy('name')
             ->get(['id', 'name', 'slug'])
             ->map(fn (ChannelCategory $category) => [

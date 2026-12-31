@@ -14,6 +14,8 @@ Atualizado em: 31/12/2026
 | 5. Verificação final | Concluída (automatizada) | Comando `tvex:check-links`, testes de API/permissões e validação final da suíte |
 | 6. Catálogo ampliado, continuar assistindo e player avançado | Concluída (automatizada) | 58 filmes, 16 séries, 24 canais; categorias separadas; `ContinueWatchingService`; página/API de continuar assistindo; player com controles próprios, configurações e cast |
 | 7. Correções antes de crescer | Concluída (automatizada) | Login da TV com `user_code` visível e `device_code` secreto em hash, confirmação com nome do aparelho e limites; arquivo temporário removido e ignorado; 24 canais de demonstração desativados por falta de prova de redistribuição |
+| 8. Perfis | Concluída (automatizada) | Até 5 perfis por conta, PIN com hash e bloqueio temporário, perfil infantil, favoritos/histórico/continuar assistindo isolados por perfil e restrições no servidor em site e API |
+| 9. App Android TV (APK) | Concluída (emulador) | Projeto Android nativo em Java, login por código da TV, perfis/PIN, catálogo, reprodução, favoritos, histórico/continuar e logout; APK debug validado em emulador Android 15 |
 
 ## Etapa 0 — ambiente e diagnóstico
 
@@ -107,6 +109,28 @@ Atualizado em: 31/12/2026
 - **Testes:** `tests/Feature/ApiAuthTest.php` cobre separação/hash dos códigos, bloqueio do `user_code` na consulta, confirmação em duas etapas com nome do aparelho, expiração e rate limits; `tests/Feature/CatalogTest.php` verifica que os 24 canais ficam inativos e sem declarações de licença e que site/API não os expõem. Suíte completa: **98 testes, 1335 asserções**, todos passando em SQLite.
 - **Não testado:** confirmação visual do novo fluxo em navegador real e validação das migrations no MySQL de produção (migrations e seeder executados apenas no SQLite de teste nesta etapa).
 
+## Etapa 8 — perfis (implementada)
+
+- Nova migration `database/migrations/2026_12_31_000007_create_profiles_and_scope_user_data.php` cria `profiles` (`user_id`, `name`, `avatar_path`, `is_kids`, `is_main`, `pin_hash`, `pin_attempts`, `pin_locked_until`), cria um perfil principal para cada usuário existente, adiciona `profile_id` em `favorites`/`watch_histories` com backfill e troca a unicidade para `(profile_id, watchable_type, watchable_id)`. O `down()` deduplica dados antes de restaurar a unicidade antiga. Migration aplicada no MySQL local e validada em ciclo `migrate` → `migrate:rollback --step=1` → `migrate`; foi necessário criar índice em `user_id` antes de remover o índice único antigo para satisfazer a FK do MySQL.
+- `ProfileService` centraliza limite de 5 perfis, criação/edição/exclusão, promoção de novo principal, seleção, avatares em `profile-avatars`, PIN com `Hash::make` (4–6 dígitos), 5 tentativas erradas e bloqueio de 15 minutos. `User::created` cria automaticamente o perfil principal.
+- Web: rotas `/perfis`, `/perfis/novo`, `/perfis/{profile}/editar`, `POST /perfis`, `PUT/DELETE /perfis/{profile}` e `POST /perfis/{profile}/selecionar`; tela "Quem está assistindo?" em `resources/views/profiles/`; login com mais de um perfil sempre abre o seletor (mesmo com URL intencionada salva, que é retomada após escolher o perfil); layout exibe o perfil ativo.
+- Perfil infantil: `ContentAccessService` limita filmes/séries a classificação Livre/0/10 (conteúdo sem classificação fica oculto), episódios herdam a classificação da série e canais exigem categoria de slug `infantil`. Restrições aplicadas no site (home, catálogo, busca, canais, páginas de detalhe, player, minha lista, histórico e continuar assistindo) e na API (catálogo, busca, reprodução, favoritos, histórico e continuar assistindo).
+- Dados por perfil: `favorites`, `watch_histories` e `ContinueWatchingService` usam o perfil ativo; `FavoritePolicy` e endpoints de API exigem que o registro pertença ao perfil ativo; modelos preenchem `profile_id`/`user_id` automaticamente para manter compatibilidade com chamadas antigas.
+- API: `GET/POST /api/v1/profiles`, `PUT/DELETE /api/v1/profiles/{profile}`; perfil ativo por `X-Profile-Id` (ou `profile_id`), padrão principal; perfil com PIN exige `X-Profile-Pin` (ou `profile_pin`) e responde `423 profile_pin_required`, `423 profile_locked` ou `422 profile_pin_invalid`. Rotas públicas de catálogo/reprodução aceitam Bearer opcional para aplicar o filtro do perfil; rotas autenticadas de favoritos/histórico/continuar assistindo usam `api.token` + `api.profile`.
+- Testes: `tests/Feature/ProfileTest.php` cobre CRUD/limite/ownership/avatar/PIN, bloqueio temporário, filtros infantis no site e na API, isolamento de favoritos/histórico/continuar assistindo e CRUD/PIN/escopo da API. Suíte completa: **105 testes, 1524 asserções**, todos passando em SQLite.
+- Validação em navegador: Chrome headless 159 em desktop (1440px) e mobile (390px) confirmou seletor "Quem está assistindo?" com cards/badges, formulários de novo/editar perfil, PIN incorreto com alerta, seleção de perfil Kids com PIN correto, home/filmes bloqueando "Filme Adulto" e exibindo "Filme Livre", navbar com perfil ativo e sem overflow horizontal; 0 erros de console. Banco SQLite temporário, removido ao final.
+- Pendente de validação externa: fluxo de perfis no dispositivo físico.
+
+## Etapa 9 — app Android TV (APK)
+
+- Novo projeto Android nativo em `android/` (Java, sem dependências externas de UI), com Gradle 9.3.1/AGP 9.1.0, `compileSdk 35`, `minSdk 23`, `applicationId com.tvex.tv`. APK debug gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Tela de login da TV com URL da API configurável (padrão do emulador `http://10.0.2.2:8000/api/v1`), `POST /auth/device`, exibição de `user_code`/URL e polling de `GET /auth/device/{device_code}` até aprovação; token salvo em `SharedPreferences`.
+- Seleção de perfis com `GET /profiles`, badge de principal/infantil/PIN, diálogo de PIN, validação real via `X-Profile-Id`/`X-Profile-Pin`, mensagens de PIN incorreto/bloqueado e isolamento de dados por perfil.
+- Navegação TV: Início (`/home`), Filmes, Séries com temporadas/episódios, Canais, Favoritos (listar/adicionar/remover), Continuar assistindo (retomar/remover), Histórico (listar/remover), Perfis e Sair.
+- Reprodução com `VideoView`/`MediaPlayer` para filme, episódio e canal, fallback para `alternatives`, status de carregamento/reprodução/erro, relatório periódico de progresso via `POST /history` e conclusão.
+- Validação prática no emulador `gpmon_qa` (Android 15/API 35, KVM) com API em SQLite temporário na porta 8010 e vídeo MP4 local: login por código aprovado no site, perfil Kids com PIN errado e correto, bloqueio de Filme Adulto/Canal Esportes no Kids, reprodução dos três tipos, favorito adicionado/removido, continuar assistindo e histórico exibidos, remoção de item do histórico permanecendo na tela de Histórico, token persistido após reiniciar o app, logout revogando token no banco e 0 erros `AndroidRuntime`.
+- Limitações: APK debug sem assinatura de release; validação em dispositivo físico e publicação ainda pendentes; app cobre seleção de perfis (CRUD completo de perfis permanece no site/API).
+
 ## Observações de conformidade
 
 - `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; continua não instalado para respeitar a regra de não adicionar pacote sem confirmação.
@@ -116,9 +140,8 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Etapa 8 (perfis, perfil infantil/PIN, dados por perfil e restrições no servidor) quando solicitada.
-2. Validar o APK em dispositivo físico/emulador apontando para a API `/api/v1` e revisar a experiência de login por código da TV.
-3. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` (canais seguem inativos até a prova de redistribuição) e configurar SMTP/worker/scheduler/hospedagem de produção.
+1. Assinar um APK de release e validar o APK em dispositivo físico Android TV apontando para a API `/api/v1` em produção/homologação.
+2. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` (canais seguem inativos até a prova de redistribuição) e configurar SMTP/worker/scheduler/hospedagem de produção.
 
 ## Pendências
 
@@ -126,4 +149,7 @@ Atualizado em: 31/12/2026
 - [ ] Confirmar se `laravel/boost` deve ser instalado ou se `AGENTS.md` pode ser substituído pelas diretrizes do projeto.
 - [x] Etapa 4 concluída sem instalar `laravel/sanctum` (Bearer token próprio com hash e código da TV).
 - [x] Validar navegador/player pela revisão já registrada em Chrome headless (filme, episódio e canal).
-- [ ] Validar em dispositivo físico/emulador o fluxo completo do APK Android TV.
+- [x] Etapa 8 concluída com perfis, PIN, perfil infantil, dados isolados e restrições no servidor; migration validada no MySQL local.
+- [x] Validar em emulador Android 15 o fluxo completo do APK debug (login por código, perfis/PIN, catálogo, reprodução, favoritos, histórico/continuar e logout).
+- [ ] Assinar APK de release e validar em dispositivo físico Android TV.
+- [x] Revisar as telas de perfis em navegador real (Chrome headless 159, desktop/mobile).

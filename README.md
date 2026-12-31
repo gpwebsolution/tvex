@@ -97,17 +97,34 @@ curl http://127.0.0.1:8000/api/v1/home
 curl -H 'Authorization: Bearer tvex_...' http://127.0.0.1:8000/api/v1/auth/me
 ```
 
-Principais grupos: autenticação (`/auth/login`, `/auth/logout`, `/auth/me`, `/auth/device`), catálogo (`/home`, `/movies`, `/cartoons`, `/documentaries`, `/series`, `/seasons`, `/episodes`, `/channels`, `/genres`, `/categories`, `/search`, `/playback/...`), favoritos (`/favorites`), histórico (`/history`) e continuar assistindo (`/continue-watching`). Somente conteúdo com `MediaSource` autorizada é listado/reproduzido; usuário bloqueado perde acesso. Documentação completa em [`docs/api.md`](docs/api.md).
+Principais grupos: autenticação (`/auth/login`, `/auth/logout`, `/auth/me`, `/auth/device`), perfis (`/profiles`), catálogo (`/home`, `/movies`, `/cartoons`, `/documentaries`, `/series`, `/seasons`, `/episodes`, `/channels`, `/genres`, `/categories`, `/search`, `/playback/...`), favoritos (`/favorites`), histórico (`/history`) e continuar assistindo (`/continue-watching`). Perfis usam `X-Profile-Id` e, quando houver PIN, `X-Profile-Pin`; somente conteúdo com `MediaSource` autorizada é listado/reproduzido; usuário bloqueado perde acesso. Documentação completa em [`docs/api.md`](docs/api.md).
+
+## Aplicativo Android TV (APK)
+
+Projeto nativo em `android/` (Java, `compileSdk 35`, `minSdk 23`). Requer JDK 17 e Android SDK; configure `ANDROID_HOME` ou `android/local.properties` (`sdk.dir=...`).
+
+```bash
+cd android
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.tvex.tv/.MainActivity
+```
+
+O APK debug fica em `android/app/build/outputs/apk/debug/app-debug.apk`. Na tela de login, a URL padrão é `http://10.0.2.2:8000/api/v1` (host visto pelo emulador Android); informe a URL da API no dispositivo físico ou em outra porta se necessário. O login usa o código de 8 caracteres exibido na TV, autorizado pelo usuário em `/tv/entrar` no site. HTTP em texto claro está habilitado para desenvolvimento local; para produção use HTTPS.
+
+Validado em emulador Android 15 (`gpmon_qa`) com API temporária: login por código, perfis/PIN e filtro infantil, filme/episódio/canal, favoritos, continuar assistindo, histórico e logout. Assinatura de release e validação em dispositivo físico ainda pendentes.
 
 ## Funcionalidades
 
 - Autenticação: cadastro, login, logout, recuperação e troca de senha, bloqueio de usuário.
 - API JSON `/api/v1` com Bearer token próprio, login por código da TV, catálogo, reprodução com alternativas/legendas, favoritos e histórico.
+- Aplicativo Android TV nativo em `android/` (Java) com login por código da TV, perfis/PIN, catálogo, reprodução de filme/episódio/canal, favoritos, histórico/continuar assistindo; APK debug validado em emulador Android 15.
 - Início com banner dinâmico e carrosséis separados por categoria (filmes padrão, séries, séries de animação, desenhos, documentários, clássicos, gratuitos), continuar assistindo com progresso, TV ao vivo e seção própria de esportes, com setas exibidas apenas quando há overflow. Página dedicada `/continuar-assistindo` com retomada e remoção de itens.
 - Filmes, séries, desenhos e documentários com filtros, ordenação, paginação em português e detalhes responsivos.
 - TV ao vivo e esportes por categorias, com paginação, troca de canal e teste de transmissão.
 - Player Video.js 8 com controles próprios (play/pause, ±10s, progresso, volume, tela cheia, atalhos de teclado), HLS via VHS, MP4/WebM, painel de configurações com velocidade, qualidade **Automático**, áudio, legendas WebVTT, picture-in-picture, fontes alternativas, retomada de posição (somente filmes/episódios), transmissão para Chromecast/Google Cast/AirPlay com fallback para espelhamento e tratamento de erros; canal ao vivo não salva progresso e não exibe barra de progresso.
-- Minha lista e histórico paginados (com botão para limpar todo o histórico), perfil, avatar e exclusão de conta.
+- Até 5 perfis por conta com avatar, PIN opcional (hash e bloqueio temporário), perfil infantil com classificação Livre/10 e canais infantis, seletor "Quem está assistindo?" e favoritos/histórico/continuar assistindo separados por perfil (validado em Chrome headless desktop/mobile).
+- Minha lista e histórico paginados (com botão para limpar todo o histórico), perfil da conta, avatar e exclusão de conta.
 - Pesquisa global por filmes, séries, desenhos, documentários, canais e elenco/direção, com paginação independente por grupo.
 - Admin: dashboard, usuários, filmes, séries, temporadas, episódios, canais, categorias, banners, fontes, configurações e importação TMDB/TVmaze com busca por nome, resultado dos jobs e preservação de edições manuais.
 - Páginas de privacidade e termos de uso (LGPD).
@@ -134,10 +151,10 @@ app/Http/Requests/       validação
 app/Http/Resources/Api/  respostas JSON da API
 app/Models/              Eloquent
 app/Policies/            autorização
-app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService, ApiCatalogService, ContinueWatchingService
+app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService, ApiCatalogService, ContinueWatchingService, ProfileService, ProfileContext, ContentAccessService
 app/Services/Contracts/  interface comum dos provedores
 app/Jobs/                importações e testes de canais
-resources/views/         layouts, components, home, movies, series, channels, player, favorites, history, profile, admin
+resources/views/         layouts, components, home, movies, series, channels, player, favorites, history, profile, profiles, admin
 tests/Feature e Unit
 docs/                    fontes-autorizadas.md, integracoes.md, api.md, PROGRESSO.md, CHANGELOG.md
 ```

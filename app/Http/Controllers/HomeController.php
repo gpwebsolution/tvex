@@ -5,17 +5,20 @@ use App\Models\Banner;
 use App\Models\Channel;
 use App\Models\Movie;
 use App\Models\Series;
+use App\Services\ContentAccessService;
 use App\Services\ContinueWatchingService;
+use App\Services\ProfileContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class HomeController extends Controller
 {
-    public function __invoke(ContinueWatchingService $continueWatchingService)
+    public function __invoke(ContinueWatchingService $continueWatchingService, ContentAccessService $access, ProfileContext $profileContext)
     {
-        $movieQuery = fn () => Movie::query()->with(['genres', 'category', 'playableSources']);
+        $profile = $profileContext->profile();
+        $movieQuery = fn () => $access->constrainMovies(Movie::query()->with(['genres', 'category', 'playableSources']), $profile);
         $standardMovies = fn () => $movieQuery()->where('kind', 'standard');
-        $seriesQuery = fn () => Series::query()->with(['genres', 'category', 'seasons.episodes.playableSources']);
+        $seriesQuery = fn () => $access->constrainSeries(Series::query()->with(['genres', 'category', 'seasons.episodes.playableSources']), $profile);
         $standardSeries = fn () => $seriesQuery()->where('kind', 'standard');
 
         $sections = [
@@ -32,13 +35,13 @@ class HomeController extends Controller
         ];
 
         $continueWatching = auth()->check()
-            ? $continueWatchingService->forUser(auth()->user(), 12)
+            ? $continueWatchingService->forUser(auth()->user(), 12, $profile)
             : collect();
 
-        $channels = Channel::query()->with(['category', 'playableSources'])->active()
+        $channels = $access->constrainChannels(Channel::query()->with(['category', 'playableSources']), $profile)->active()
             ->whereDoesntHave('category', fn (Builder $q) => $q->where('slug', 'esportes'))
             ->orderBy('name')->limit(8)->get();
-        $sportsChannels = Channel::query()->with(['category', 'playableSources'])->active()
+        $sportsChannels = $access->constrainChannels(Channel::query()->with(['category', 'playableSources']), $profile)->active()
             ->whereHas('category', fn (Builder $q) => $q->where('slug', 'esportes'))
             ->orderBy('name')->limit(8)->get();
 
@@ -51,6 +54,10 @@ class HomeController extends Controller
             ]);
         }])->where('active', true)->orderBy('position')->first();
         $bannerItem = $banner?->bannerable;
+        if ($bannerItem && ! $access->allows($bannerItem, $profile)) {
+            $banner = null;
+            $bannerItem = null;
+        }
         $bannerIsMovie = $bannerItem instanceof Movie;
         $bannerIsSeries = $bannerItem instanceof Series;
         $bannerUrl = $bannerIsMovie

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Episode;
 use App\Models\Movie;
+use App\Models\Profile;
 use App\Models\User;
 use App\Models\WatchHistory;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,17 +13,25 @@ use Illuminate\Support\Collection;
 
 class ContinueWatchingService
 {
-    public function histories(User $user, int $limit = 12): Collection
+    public function __construct(private ContentAccessService $access, private ProfileContext $context) {}
+
+    public function histories(User $user, int $limit = 12, ?Profile $profile = null): Collection
     {
-        return $user->histories()
+        $profile ??= $this->context->profile();
+        if (! $profile || (int) $profile->user_id !== (int) $user->id) {
+            $profile = app(ProfileService::class)->primary($user);
+        }
+
+        return $profile->histories()
             ->with(['watchable' => function (MorphTo $morphTo) {
                 $morphTo->morphWith([
                     Movie::class => ['playableSources'],
                     Episode::class => ['playableSources', 'season.series'],
                 ]);
             }])
-            ->whereHasMorph('watchable', [Movie::class, Episode::class], function (Builder $query) {
+            ->whereHasMorph('watchable', [Movie::class, Episode::class], function (Builder $query, string $type) use ($profile) {
                 $query->whereHas('sources', fn (Builder $sources) => $sources->authorized());
+                $this->access->constrain($query, $type, $profile);
             })
             ->latest('watched_at')
             ->get()
@@ -31,9 +40,9 @@ class ContinueWatchingService
             ->values();
     }
 
-    public function forUser(User $user, int $limit = 12): Collection
+    public function forUser(User $user, int $limit = 12, ?Profile $profile = null): Collection
     {
-        return $this->histories($user, $limit)->map(function (WatchHistory $history) {
+        return $this->histories($user, $limit, $profile)->map(function (WatchHistory $history) {
             $item = $history->watchable;
             $isMovie = $item instanceof Movie;
             $isEpisode = $item instanceof Episode;

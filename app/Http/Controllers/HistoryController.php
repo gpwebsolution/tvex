@@ -5,15 +5,23 @@ use App\Http\Requests\UpdateHistoryRequest;
 use App\Models\Channel;
 use App\Models\Episode;
 use App\Models\Movie;
+use App\Services\ContentAccessService;
+use App\Services\ProfileService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class HistoryController extends Controller
 {
+    public function __construct(private ProfileService $profiles, private ContentAccessService $access) {}
+
     public function index(Request $request)
     {
-        $histories = $request->user()->histories()
+        $profile = $this->profiles->active($request);
+        $histories = $profile->histories()
             ->with('watchable')
-            ->whereHasMorph('watchable', [Movie::class, Episode::class, Channel::class])
+            ->whereHasMorph('watchable', [Movie::class, Episode::class, Channel::class], function (Builder $query, string $type) use ($profile) {
+                $this->access->constrain($query, $type, $profile);
+            })
             ->latest('watched_at')
             ->paginate(20)
             ->withQueryString()
@@ -49,6 +57,8 @@ class HistoryController extends Controller
             'channel' => Channel::class,
         };
         $model = $class::findOrFail($data['id']);
+        $profile = $this->profiles->active($request);
+        abort_unless($this->access->allows($model, $profile), 404);
         $duration = (int) ($data['duration'] ?? 0);
         $position = (int) $data['position'];
         if ($model instanceof Channel) {
@@ -57,7 +67,7 @@ class HistoryController extends Controller
         } elseif ($duration > 0) {
             $position = min($position, $duration);
         }
-        $request->user()->histories()->updateOrCreate(
+        $profile->histories()->updateOrCreate(
             ['watchable_type' => $model->getMorphClass(), 'watchable_id' => $model->id],
             ['position' => $position, 'duration' => $duration, 'watched_at' => now()]
         );
@@ -66,7 +76,7 @@ class HistoryController extends Controller
 
     public function destroyAll(Request $request)
     {
-        $request->user()->histories()->delete();
+        $this->profiles->active($request)->histories()->delete();
         return back()->with('status', 'Histórico limpo.');
     }
 
@@ -81,7 +91,7 @@ class HistoryController extends Controller
 
     public function destroy(Request $request, int $id)
     {
-        $history = $request->user()->histories()->findOrFail($id);
+        $history = $this->profiles->active($request)->histories()->findOrFail($id);
         $history->delete();
         return back()->with('status', 'Item removido do histórico.');
     }

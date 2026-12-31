@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\{Gate, RateLimiter};
 use App\Models\Setting;
+use App\Services\ProfileContext;
 use Illuminate\Support\Facades\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
             } catch (\Throwable) {
             }
             $view->with('siteNotice', $notice);
+            $view->with('activeProfile', app(ProfileContext::class)->profile());
         });
     }
 }

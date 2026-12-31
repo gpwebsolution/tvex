@@ -9,11 +9,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ApiCatalogService
 {
+    public function __construct(private ContentAccessService $access, private ProfileContext $context) {}
+
     public function movieQuery(?string $kind = null): Builder
     {
         $query = Movie::query()
             ->whereHas('sources', fn (Builder $q) => $q->authorized())
             ->with(['genres', 'category', 'playableSources']);
+        $query = $this->access->constrainMovies($query, $this->context->profile());
 
         if ($kind !== null) {
             $query->where('kind', $kind);
@@ -27,6 +30,7 @@ class ApiCatalogService
         $query = Series::query()
             ->whereHas('seasons.episodes.sources', fn (Builder $q) => $q->authorized())
             ->with(['genres', 'category']);
+        $query = $this->access->constrainSeries($query, $this->context->profile());
 
         if ($kind !== null) {
             $query->where('kind', $kind);
@@ -37,10 +41,13 @@ class ApiCatalogService
 
     public function channelQuery(): Builder
     {
-        return Channel::query()
-            ->where('active', true)
-            ->whereHas('sources', fn (Builder $q) => $q->authorized())
-            ->with(['category', 'playableSources']);
+        return $this->access->constrainChannels(
+            Channel::query()
+                ->where('active', true)
+                ->whereHas('sources', fn (Builder $q) => $q->authorized())
+                ->with(['category', 'playableSources']),
+            $this->context->profile(),
+        );
     }
 
     public function resolveMovie(string $key): Movie
@@ -76,11 +83,13 @@ class ApiCatalogService
 
     public function resolveEpisode(int $id): Episode
     {
-        return Episode::query()
+        $query = Episode::query()
             ->whereKey($id)
             ->whereHas('sources', fn (Builder $q) => $q->authorized())
-            ->with(['season.series', 'playableSources'])
-            ->firstOrFail();
+            ->with(['season.series', 'playableSources']);
+        $this->access->constrainEpisodes($query, $this->context->profile());
+
+        return $query->firstOrFail();
     }
 
     public function resolveSeason(Series $series, string $seasonKey): \App\Models\Season
@@ -114,6 +123,7 @@ class ApiCatalogService
         } elseif ($type === Channel::class) {
             $query->where('active', true)->whereHas('sources', fn (Builder $q) => $q->authorized());
         }
+        $this->access->constrain($query, $type, $this->context->profile());
     }
 
     private function keyed(Builder $query, string $key): Builder

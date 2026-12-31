@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 use App\Models\Episode;
 use App\Models\Movie;
 use App\Models\Channel;
+use App\Services\ContentAccessService;
 use App\Services\MediaSourceService;
+use App\Services\ProfileService;
 use Illuminate\Http\Request;
 
 class PlayerController extends Controller
 {
-    public function __construct(private MediaSourceService $media) {}
+    public function __construct(private MediaSourceService $media, private ContentAccessService $access, private ProfileService $profiles) {}
 
     public function movie(Request $request, Movie $movie)
     {
+        $profile = $this->profiles->active($request);
+        abort_unless($this->access->allows($movie, $profile), 404);
         $sources = $this->media->playableSources($movie);
         $source = $sources->first();
         abort_unless($source, 404);
@@ -35,6 +39,8 @@ class PlayerController extends Controller
     public function episode(Request $request, Episode $episode)
     {
         $episode->load(['season.series', 'playableSources']);
+        $profile = $this->profiles->active($request);
+        abort_unless($this->access->allows($episode, $profile), 404);
         $sources = $episode->playableSources;
         $source = $sources->first();
         abort_unless($source, 404);
@@ -74,6 +80,8 @@ class PlayerController extends Controller
     {
         abort_unless($channel->active, 404);
         $channel->load(['category', 'playableSources']);
+        $profile = $this->profiles->active($request);
+        abort_unless($this->access->allows($channel, $profile), 404);
         $sources = $channel->playableSources;
         $source = $sources->first();
         abort_unless($source, 404);
@@ -97,7 +105,7 @@ class PlayerController extends Controller
         if (! $request->user()) {
             return null;
         }
-        return $request->user()->histories()
+        return $this->profiles->active($request)->histories()
             ->where('watchable_type', $playable->getMorphClass())
             ->where('watchable_id', $playable->id)
             ->first();

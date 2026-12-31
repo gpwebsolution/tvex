@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Validation\ValidationException;
 use App\Http\Middleware\AuthenticateApiToken;
+use App\Http\Middleware\AuthenticateApiTokenOptional;
+use App\Http\Middleware\ResolveActiveProfile;
+use App\Http\Middleware\ResolveApiProfile;
 use App\Support\ApiResponse;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -25,10 +28,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureUserNotBlocked::class]);
+        $middleware->web(append: [EnsureUserNotBlocked::class, ResolveActiveProfile::class]);
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'api.token' => AuthenticateApiToken::class,
+            'api.token.optional' => AuthenticateApiTokenOptional::class,
+            'api.profile' => ResolveApiProfile::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

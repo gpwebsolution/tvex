@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\ProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -61,7 +62,7 @@ class UserController extends Controller
             : back()->with('status', 'Usuário atualizado.');
     }
 
-    public function destroy(Request $request, User $user)
+    public function destroy(Request $request, User $user, ProfileService $profiles)
     {
         $this->authorize('delete', $user);
         abort_if($user->id === $request->user()->id, 403, 'Não é possível excluir a própria conta.');
@@ -71,6 +72,7 @@ class UserController extends Controller
         if ($user->avatar_path) {
             Storage::disk('public')->delete($user->avatar_path);
         }
+        $profiles->purgeAvatars($user);
         DB::table('sessions')->where('user_id', $user->id)->delete();
         DB::table('password_reset_tokens')->where('email', $user->email)->delete();
         $user->delete();

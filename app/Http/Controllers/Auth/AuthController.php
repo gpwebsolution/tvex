@@ -66,6 +66,11 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'E-mail ou senha inválidos.']);
         }
         $request->session()->regenerate();
+        $request->session()->forget('active_profile_id');
+        if ($request->user()->profiles()->count() > 1) {
+            return redirect()->route('profiles.index');
+        }
+
         return redirect()->intended(route('home'));
     }
 

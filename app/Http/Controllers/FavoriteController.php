@@ -6,16 +6,24 @@ use App\Models\Channel;
 use App\Models\Favorite;
 use App\Models\Movie;
 use App\Models\Series;
+use App\Services\ContentAccessService;
+use App\Services\ProfileService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class FavoriteController extends Controller
 {
+    public function __construct(private ProfileService $profiles, private ContentAccessService $access) {}
+
     public function index(Request $request)
     {
-        $favorites = $request->user()->favorites()
+        $profile = $this->profiles->active($request);
+        $favorites = $profile->favorites()
             ->with('watchable')
-            ->whereHasMorph('watchable', [Movie::class, Series::class, Channel::class])
+            ->whereHasMorph('watchable', [Movie::class, Series::class, Channel::class], function (Builder $query, string $type) use ($profile) {
+                $this->access->constrain($query, $type, $profile);
+            })
             ->latest()
             ->paginate(12)
             ->withQueryString();
@@ -26,8 +34,9 @@ class FavoriteController extends Controller
     {
         $data = $request->validated();
         $model = $this->resolve($data['type'], (int) $data['id']);
-        $user = $request->user();
-        $favorite = $user->favorites()
+        $profile = $this->profiles->active($request);
+        abort_unless($this->access->allows($model, $profile), 404);
+        $favorite = $profile->favorites()
             ->where('watchable_type', $model->getMorphClass())
             ->where('watchable_id', $model->id)
             ->first();
@@ -35,7 +44,7 @@ class FavoriteController extends Controller
             $favorite->delete();
             return back()->with('status', 'Removido da sua lista.');
         }
-        $user->favorites()->create([
+        $profile->favorites()->create([
             'watchable_type' => $model->getMorphClass(),
             'watchable_id' => $model->id,
         ]);

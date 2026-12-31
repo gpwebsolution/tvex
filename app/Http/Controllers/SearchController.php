@@ -5,12 +5,15 @@ use App\Http\Requests\SearchRequest;
 use App\Models\Channel;
 use App\Models\Movie;
 use App\Models\Series;
+use App\Services\ContentAccessService;
+use App\Services\ProfileContext;
 
 class SearchController extends Controller
 {
-    public function index(SearchRequest $request)
+    public function index(SearchRequest $request, ContentAccessService $access, ProfileContext $context)
     {
         $data = $request->validated();
+        $profile = $context->profile();
         $term = trim((string) ($data['q'] ?? ''));
         $movies = collect();
         $cartoons = collect();
@@ -20,11 +23,12 @@ class SearchController extends Controller
         $people = collect();
 
         if (mb_strlen($term) >= 2) {
-            $movies = Movie::query()->with(['genres', 'playableSources'])->where('kind', 'standard')->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'filmes_page')->withQueryString();
-            $cartoons = Movie::query()->with(['genres', 'playableSources'])->where('kind', 'cartoon')->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'desenhos_page')->withQueryString();
-            $documentaries = Movie::query()->with(['genres', 'playableSources'])->where('kind', 'documentary')->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'documentarios_page')->withQueryString();
-            $series = Series::query()->with(['genres', 'seasons.episodes.playableSources'])->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'series_page')->withQueryString();
-            $channels = Channel::query()->with(['category', 'playableSources'])->search($term)->active()->orderBy('name')->paginate(12, ['*'], 'canais_page')->withQueryString();
+            $movieQuery = fn () => $access->constrainMovies(Movie::query()->with(['genres', 'playableSources']), $profile);
+            $movies = $movieQuery()->where('kind', 'standard')->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'filmes_page')->withQueryString();
+            $cartoons = $movieQuery()->where('kind', 'cartoon')->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'desenhos_page')->withQueryString();
+            $documentaries = $movieQuery()->where('kind', 'documentary')->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'documentarios_page')->withQueryString();
+            $series = $access->constrainSeries(Series::query()->with(['genres', 'seasons.episodes.playableSources']), $profile)->search($term)->orderByDesc('rating')->paginate(12, ['*'], 'series_page')->withQueryString();
+            $channels = $access->constrainChannels(Channel::query()->with(['category', 'playableSources']), $profile)->search($term)->active()->orderBy('name')->paginate(12, ['*'], 'canais_page')->withQueryString();
 
             $needle = mb_strtolower($term);
             $people = $movies->getCollection()->concat($cartoons->getCollection())->concat($documentaries->getCollection())->concat($series->getCollection())

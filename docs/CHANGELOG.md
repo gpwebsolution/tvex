@@ -146,3 +146,45 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 98 testes, 1335 asserções, todos passando em SQLite. Não testado em navegador real nesta etapa.
 
 **Como desfazer:** reverter o commit da Etapa 7; se quiser manter o schema, `php artisan migrate:rollback --step=2` desfaz as duas migrations (a de canais não reativa fontes no `down` de propósito, por falta de prova). Restaurar o arquivo WebM exige `git show b82add5:public/stage6-validation.webm > public/stage6-validation.webm` (não recomendado).
+
+## Etapa 8 — perfis
+
+**Problema:** a conta tinha apenas o usuário como dono de favoritos/histórico, sem perfis separados, seletor "Quem está assistindo?", PIN, perfil infantil ou restrições de conteúdo por faixa etária no servidor e na API.
+
+**Causa:** não existiam tabela/model/serviço de perfis; `favorites` e `watch_histories` eram únicos por `user_id`; home, catálogo, busca, canais, player e API consultavam o conteúdo sem contexto de perfil.
+
+**Solução:**
+- Migration `2026_12_31_000007_create_profiles_and_scope_user_data.php`: tabela `profiles`, backfill de perfil principal para usuários existentes, `profile_id` em favoritos/históricos com backfill, novos índices únicos por perfil e `down()` com deduplicação. Ajuste de índices para compatibilidade com FKs do MySQL (índice em `user_id` antes de remover o índice único antigo).
+- `ProfileService`, `ProfileContext`, `ContentAccessService`; criação automática do perfil principal em `User::created`; preenchimento automático de `profile_id`/`user_id` em `Favorite` e `WatchHistory`; `FavoritePolicy` por perfil ativo.
+- Web: seletor "Quem está assistindo?", CRUD de perfis com avatar/PIN/perfil infantil, seleção com PIN e layout exibindo o perfil ativo; login com mais de um perfil sempre abre `/perfis` (preservando a URL intencionada para depois da seleção).
+- Isolamento por perfil em favoritos, histórico e continuar assistindo; filtro infantil em classificação (Livre/0/10, episódios pela série) e canais da categoria `infantil`, aplicado em home, catálogo, busca, detalhes, canais, player, minha lista, histórico, continuar assistindo e API.
+- API: endpoints de perfis, `X-Profile-Id`/`profile_id`, `X-Profile-Pin`/`profile_pin`, Bearer opcional no catálogo/reprodução para aplicar filtro de perfil, respostas `423 profile_pin_required`, `423 profile_locked` e `422 profile_pin_invalid`; favoritos/histórico/continuar assistindo passam a operar no perfil ativo.
+- `routes/web.php`, `routes/api.php`, `bootstrap/app.php` (middlewares `ResolveActiveProfile`, `ResolveApiProfile` e `AuthenticateApiTokenOptional`) e views `resources/views/profiles/`.
+
+**Arquivos alterados:** `database/migrations/2026_12_31_000007_create_profiles_and_scope_user_data.php` (novo), `app/Models/{Profile,User,Favorite,WatchHistory}.php`, `app/Services/{ProfileService,ProfileContext,ContentAccessService,ApiCatalogService,ContinueWatchingService}.php`, `app/Policies/FavoritePolicy.php`, `app/Http/Middleware/{ResolveActiveProfile,ResolveApiProfile,AuthenticateApiTokenOptional}.php` (novos), `app/Http/Requests/{ProfileRequest,SelectProfileRequest}.php` (novos), `app/Http/Resources/Api/{ProfileResource,UserResource}.php`, `app/Http/Controllers/{ProfileSelectionController,ProfileController,HomeController,MovieController,SeriesController,CatalogController,SearchController,ChannelController,PlayerController,FavoriteController,HistoryController,ContinueWatchingController}.php` (novos/alterados), `app/Http/Controllers/Api/{ProfileController,AuthController,CatalogController,PlaybackController,FavoriteController,HistoryController}.php`, `app/Http/Controllers/Admin/UserController.php`, `app/Http/Controllers/Auth/AuthController.php`, `app/Providers/AppServiceProvider.php`, `bootstrap/app.php`, `routes/web.php`, `routes/api.php`, `resources/views/profiles/*` (novos), `resources/views/layouts/app.blade.php`, `tests/Feature/ProfileTest.php` (novo), `docs/api.md`, `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `README.md`, `CLAUDE.md`.
+
+**Teste:** `php artisan test` — 105 testes, 1524 asserções, todos passando em SQLite; `tests/Feature/ProfileTest.php` com 7 testes/189 asserções. Migration validada no MySQL local em `migrate` → `migrate:rollback --step=1` → `migrate`, com backfill de favoritos/histórico verificado em SQLite temporário. Navegador: Chrome headless 159 em 1440px e 390px validou seletor, badges, formulários, PIN incorreto/correto, filtro infantil na home/filmes, navbar com perfil ativo e ausência de overflow horizontal, com 0 erros de console. Não testado em dispositivo físico/APK nesta etapa.
+
+**Como desfazer:** reverter o commit da Etapa 8 e rodar `php artisan migrate:rollback --step=1`. O rollback remove `profiles` e `profile_id` e restaura a unicidade antiga; favoritos/históricos duplicados entre perfis são deduplicados antes de recriar o índice antigo.
+
+
+## Etapa 9 — app Android TV (APK)
+
+**Problema:** o repositório tinha apenas a API `/api/v1`; não havia projeto Android nem APK do TVEX para validar o fluxo real do aplicativo da TV.
+
+**Causa:** o app Android TV era um entregável externo e não existia código-fonte Android no repositório.
+
+**Solução:**
+- Novo projeto nativo em `android/` (Java, sem bibliotecas externas de UI), Gradle 9.3.1/AGP 9.1.0, `compileSdk 35`, `minSdk 23`, `applicationId com.tvex.tv`, com wrapper `./gradlew`.
+- `ApiClient` com `HttpURLConnection`, Bearer token, `X-Profile-Id`/`X-Profile-Pin` e tratamento padronizado de erros da API.
+- Fluxo de login por código da TV: `POST /auth/device`, exibição do código/URL, polling de `GET /auth/device/{device_code}`, token persistido e logout revogando o token no servidor.
+- Seleção de perfis com `GET /profiles`, PIN com diálogo, validação via `/favorites`, badges e isolamento por perfil; perfil infantil filtra catálogo e canais.
+- Telas de Início, Filmes, Séries (temporadas/episódios), Canais, Favoritos, Continuar assistindo, Histórico, Perfis e Sair.
+- Player com `VideoView` para filme/episódio/canal, alternativas, status e envio periódico/ao sair de progresso ao histórico.
+- Projeto configurado com `usesCleartextTraffic` apenas para desenvolvimento local; URL da API editável na tela de login.
+
+**Arquivos alterados:** `android/settings.gradle.kts`, `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/tvex/tv/{MainActivity,ApiClient}.java`, `android/gradlew`, `android/gradle/wrapper/*`, `android/.gitignore`, `README.md`, `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/api.md`, `CLAUDE.md`.
+
+**Teste:** `./gradlew :app:assembleDebug` com sucesso; APK debug instalado no emulador `gpmon_qa` (Android 15/API 35, KVM) apontando para API SQLite temporária (porta 8010) e vídeo MP4 local. Validados: login por código aprovado no site, PIN errado/correto do perfil Kids, filtro infantil (sem Filme Adulto/Canal Esportes), reprodução de filme, episódio e canal, favorito adicionado/removido, continuar assistindo, histórico de filme/episódio/canal (inclusive remoção permanecendo na tela de Histórico), persistência de token ao reiniciar, logout com revogação no banco e 0 exceções `AndroidRuntime`. Suíte PHP mantida em 105 testes/1524 asserções.
+
+**Como desfazer:** remover a pasta `android/` e as referências documentais; não há migration ou alteração no backend. O APK debug pode ser apagado de `android/app/build/`. Assinatura de release e dispositivo físico continuam pendentes.

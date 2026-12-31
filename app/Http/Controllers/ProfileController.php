@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\DeleteProfileRequest;
 use App\Http\Requests\UpdateProfileRequest;
+use App\Services\ProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -41,10 +42,11 @@ class ProfileController extends Controller
         return back()->with('status', 'Perfil atualizado.');
     }
 
-    public function destroy(DeleteProfileRequest $request)
+    public function destroy(DeleteProfileRequest $request, ProfileService $profiles)
     {
         $request->validated();
         $user = $request->user();
+        $profiles->purgeAvatars($user);
         if ($user->avatar_path) {
             Storage::disk('public')->delete($user->avatar_path);
         }

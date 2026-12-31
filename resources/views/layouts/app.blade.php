@@ -28,7 +28,8 @@
         <a class="nav-link d-inline-block me-2" href="{{ route('favorites.index') }}">Minha lista</a>
         <a class="nav-link d-inline-block me-2" href="{{ route('history.index') }}">Histórico</a>
         @if(auth()->user()->isAdmin())<a class="nav-link d-inline-block me-2" href="{{ route('admin.dashboard') }}">Admin</a>@endif
-        <a class="nav-link d-inline-block me-2" href="{{ route('profile.edit') }}">{{ auth()->user()->name }}</a>
+        <a class="nav-link d-inline-block me-2" href="{{ route('profiles.index') }}">{{ $activeProfile?->name ?? auth()->user()->name }}</a>
+        <a class="nav-link d-inline-block me-2" href="{{ route('profile.edit') }}">Conta</a>
         <form method="post" action="{{ route('logout') }}" class="d-inline">@csrf<button class="btn btn-outline-light btn-sm">Sair</button></form>
       @else
         <a class="btn btn-link text-white" href="{{ route('login') }}">Entrar</a>
