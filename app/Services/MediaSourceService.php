@@ -139,8 +139,12 @@ class MediaSourceService
 
     public function verify(MediaSource $source): bool
     {
-        $result = $this->checkUrl($source->url, $source->format);
-        $ok = (bool) $result['ok'];
+        return $this->recordResult($source, $this->checkUrl($source->url, $source->format));
+    }
+
+    public function recordResult(MediaSource $source, array $result): bool
+    {
+        $ok = (bool) ($result['ok'] ?? false);
         $attributes = [
             'last_tested_at' => now(),
             'last_test_error' => $ok ? null : ($result['error'] ?? 'Falha ao verificar a fonte.'),

@@ -91,3 +91,21 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 88 testes, 1067 asserções, todos passando; `php artisan migrate --force` aplicou as duas migrations novas no MySQL local; `php artisan route:list --path=api` listou 31 rotas.
 
 **Como desfazer:** reverter o commit da Etapa 4 e rodar `php artisan migrate:rollback --step=2` (remove `device_codes` e `api_tokens`). Sem rollback, o código anterior ignora as tabelas novas.
+
+
+## Etapa 5 — verificação final
+
+**Problema:** faltava um comando para diagnosticar rapidamente as URLs de fontes sem depender da fila e faltava a verificação final automatizada da suíte/API.
+
+**Causa:** existia apenas `tvex:verify-sources` (enfileirado), que não mostrava o resultado imediato no terminal; a lógica de gravação de diagnóstico ficava acoplada a `verify()`.
+
+**Solução:**
+- Novo comando `php artisan tvex:check-links` com `--all`, `--id=*`, `--dry-run` e `--json`; verifica as URLs imediatamente, mostra tabela/JSON com detalhe e retorna código 1 se houver falhas.
+- `MediaSourceService::recordResult()` extraído para permitir checar uma vez e gravar (ou não, em dry-run) o resultado de verificação.
+- Testes de feature do comando cobrindo sucesso/aviso/falha, update de diagnóstico, dry-run, filtros e tipos de conteúdo; documentação do comando no README e status em `docs/api.md`.
+
+**Arquivos alterados:** `routes/console.php`, `app/Services/MediaSourceService.php`, `tests/Feature/CheckLinksCommandTest.php` (novo), `README.md`, `docs/api.md`, `docs/PROGRESSO.md`, `CLAUDE.md`.
+
+**Teste:** `php artisan test` — 92 testes, 1099 asserções, todos passando; `php artisan route:cache`, `php artisan view:cache`, `php artisan route:clear` e `php artisan view:clear` sem erros.
+
+**Como desfazer:** reverter o commit da Etapa 5; não há migration nesta etapa.

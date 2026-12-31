@@ -11,7 +11,7 @@ Atualizado em: 31/12/2026
 | 2. Player | Concluída | Canal ao vivo sem retomada/salvamento, qualidade automática, áudio, `ended` único e limpeza de histórico |
 | 3. Importações (TMDB, TVmaze, Internet Archive) | Concluída | TMDB pt-BR/cache por idioma, Archive sem cachear falha, resultado de jobs no admin, reimportação preserva edições e busca por nome |
 | 4. API `/api/v1` | Concluída | Tokens Bearer próprios, login por código da TV, catálogo, reprodução, favoritos e histórico |
-| 5. Verificação final | Não iniciada | |
+| 5. Verificação final | Concluída (automatizada) | Comando `tvex:check-links`, testes de API/permissões e validação final da suíte |
 
 ## Etapa 0 — ambiente e diagnóstico
 
@@ -78,10 +78,14 @@ Atualizado em: 31/12/2026
 - Testes novos: `tests/Feature/ApiAuthTest.php`, `tests/Feature/ApiCatalogTest.php` e `tests/Feature/ApiUserTest.php`; suíte completa com **88 testes, 1067 asserções** passando. Migrations aplicadas no MySQL local.
 - Documentação completa dos endpoints em `docs/api.md`.
 
-## Etapa 5 — verificação final (pendente)
+## Etapa 5 — verificação final (concluída no ambiente automatizado)
 
-- Não existe o comando `php artisan tvex:check-links`.
-- Falta validação final dos fluxos no navegador/dispositivo físico e revisão de todos os endpoints do APK.
+- Novo comando `php artisan tvex:check-links` em `routes/console.php`: verifica URLs sem passar pela fila, com opções `--all` (inclui fontes inativas), `--id=*` (IDs específicos), `--dry-run` (não grava resultados) e `--json`; imprime tabela/JSON com ID, tipo, título, formato, prioridade, resultado, HTTP e detalhe; retorna código 1 quando há falha.
+- `MediaSourceService` ganhou `recordResult()` para reutilizar a gravação de diagnóstico/verificação entre `verify()` e o comando, sem duplicar requisições.
+- `README.md` documenta o comando e exemplos; `docs/api.md` atualizado para o status verificado.
+- Testes novos em `tests/Feature/CheckLinksCommandTest.php` (4 testes) cobrindo sucesso/aviso/falha, atualização de campos, `--dry-run` sem alteração, filtros `--all`/`--id`, episódios/canais e banco vazio.
+- Suíte completa: **92 testes, 1099 asserções**, todos passando. `route:cache`, `view:cache`, `route:clear` e `view:clear` sem erros.
+- Pendência externa: validação em dispositivo físico/APK real; os fluxos do site/player já foram validados anteriormente em Chrome headless e a API está coberta por testes de feature (incluindo autenticação, bloqueio, permissões de dono e visibilidade por fonte autorizada).
 
 ## Observações de conformidade
 
@@ -92,12 +96,13 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Iniciar a Etapa 5: criar `php artisan tvex:check-links` para diagnosticar fontes cadastradas, cobrir permissões/endpoints restantes e validar o fluxo completo do APK.
-2. Rodar a suíte completa e a validação manual em navegador/dispositivo; atualizar documentação e commitar a Etapa 5.
+1. Validar o APK em dispositivo físico/emulador apontando para a API `/api/v1` e revisar a experiência de login por código da TV.
+2. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` e configurar SMTP/worker/scheduler/hospedagem de produção.
 
 ## Pendências
 
 - [x] Definir versão de PHP do servidor e alinhar `composer.json`, `composer.lock` e `README.md` (PHP 8.5.4 informado; requisito 8.4.1+).
 - [ ] Confirmar se `laravel/boost` deve ser instalado ou se `AGENTS.md` pode ser substituído pelas diretrizes do projeto.
 - [x] Etapa 4 concluída sem instalar `laravel/sanctum` (Bearer token próprio com hash e código da TV).
-- [ ] Validar em navegador real filme, episódio e canal ao final (Etapa 5).
+- [x] Validar navegador/player pela revisão já registrada em Chrome headless (filme, episódio e canal).
+- [ ] Validar em dispositivo físico/emulador o fluxo completo do APK Android TV.

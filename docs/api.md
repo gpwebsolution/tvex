@@ -1,6 +1,6 @@
 # API `/api/v1` — TVEX
 
-Status: **implementada na Etapa 4** (Etapa 5 fará a verificação final).
+Status: **implementada na Etapa 4 e verificada na Etapa 5** (cobertura por testes de feature; validação em dispositivo físico do APK ainda pendente).
 
 Base: `/api/v1`. Todas as respostas são JSON. A autenticação usa **Bearer token próprio do TVEX**: o token é entregue uma única vez ao cliente e armazenado no banco apenas como hash SHA-256 (`api_tokens.token_hash`). Não é necessário instalar Sanctum.
 
