@@ -83,8 +83,8 @@ Os testes usam SQLite em memória (`phpunit.xml`) e mocks de HTTP para serviços
 - Início com banner dinâmico e carrosséis por popularidade, nota, lançamentos, séries, desenhos, documentários, clássicos e continue assistindo, com setas de navegação exibidas apenas quando há overflow.
 - Filmes, séries, desenhos e documentários com filtros, ordenação, paginação em português e detalhes responsivos.
 - TV ao vivo e esportes por categorias, com paginação, troca de canal e teste de transmissão.
-- Player Video.js 8 com HLS via VHS, MP4/WebM, seletor de qualidade/áudio, legendas WebVTT, retomada de posição e tratamento de erros.
-- Minha lista e histórico paginados, perfil, avatar e exclusão de conta.
+- Player Video.js 8 com HLS via VHS, MP4/WebM, seletor de qualidade com modo **Automático**, faixas de áudio, legendas WebVTT, fontes alternativas, retomada de posição (somente filmes/episódios) e tratamento de erros; canal ao vivo não salva progresso.
+- Minha lista e histórico paginados (com botão para limpar todo o histórico), perfil, avatar e exclusão de conta.
 - Pesquisa global por filmes, séries, desenhos, documentários, canais e elenco/direção, com paginação independente por grupo.
 - Admin: dashboard, usuários, filmes, séries, temporadas, episódios, canais, categorias, banners, fontes, configurações e importação TMDB/TVmaze.
 - Páginas de privacidade e termos de uso (LGPD).

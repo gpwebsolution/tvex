@@ -115,6 +115,21 @@ class UserFeaturesTest extends TestCase
         $this->assertDatabaseMissing('watch_histories', ['id' => $historyId]);
     }
 
+
+    public function test_history_can_be_cleared_for_current_user_only(): void
+    {
+        $ana = User::create(['name' => 'Ana', 'email' => 'ana-clear@example.com', 'password' => 'segredo123']);
+        $bia = User::create(['name' => 'Bia', 'email' => 'bia-clear@example.com', 'password' => 'segredo123']);
+        $movie = Movie::create(['title' => 'Filme', 'slug' => 'filme-clear', 'kind' => 'standard']);
+        $ana->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $movie->id, 'position' => 10, 'duration' => 100, 'watched_at' => now()]);
+        $bia->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $movie->id, 'position' => 20, 'duration' => 100, 'watched_at' => now()]);
+
+        $this->actingAs($ana)->get('/historico')->assertOk()->assertSee('Limpar histórico');
+        $this->actingAs($ana)->delete('/historico')->assertRedirect();
+        $this->assertDatabaseMissing('watch_histories', ['user_id' => $ana->id]);
+        $this->assertDatabaseHas('watch_histories', ['user_id' => $bia->id]);
+    }
+
     public function test_admin_update_without_blocked_field_preserves_block_state(): void
     {
         $role = Role::create(['name' => 'admin', 'label' => 'Admin']);

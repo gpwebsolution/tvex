@@ -27,6 +27,7 @@ class PlayerController extends Controller
             'previousUrl' => null,
             'nextUrl' => null,
             'resumePosition' => $history?->position ?? 0,
+            'isLive' => false,
             'watchableType' => $movie->getMorphClass(),
         ]);
     }
@@ -64,6 +65,7 @@ class PlayerController extends Controller
             'previousUrl' => $previous && $previous->playableSources->isNotEmpty() ? route('player.episode', $previous) : null,
             'nextUrl' => $next && $next->playableSources->isNotEmpty() ? route('player.episode', $next) : null,
             'resumePosition' => $history?->position ?? 0,
+            'isLive' => false,
             'watchableType' => $episode->getMorphClass(),
         ]);
     }
@@ -75,8 +77,6 @@ class PlayerController extends Controller
         $sources = $channel->playableSources;
         $source = $sources->first();
         abort_unless($source, 404);
-        $history = $this->historyFor($request, $channel);
-
         return view('player.show', [
             'playable' => $channel,
             'source' => $source,
@@ -86,7 +86,8 @@ class PlayerController extends Controller
             'backUrl' => route('channels.show', $channel),
             'previousUrl' => null,
             'nextUrl' => null,
-            'resumePosition' => $history?->position ?? 0,
+            'resumePosition' => 0,
+            'isLive' => true,
             'watchableType' => $channel->getMorphClass(),
         ]);
     }

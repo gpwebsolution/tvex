@@ -8,7 +8,7 @@ Atualizado em: 31/12/2026
 |---|---|---|
 | 0. Ambiente e diagnóstico | Concluída | PHP do servidor confirmado (8.5.4); requisito alinhado para PHP 8.4.1+; suíte inicial validada (50 testes) |
 | 1. Links de vídeo (`MediaSourceService`) | Concluída | Redirects seguros, HEAD/GET Range, HLS+variante, falhas seguidas, fila agendada, prioridade/fallback, admin e avisos |
-| 2. Player | Não iniciada | |
+| 2. Player | Concluída | Canal ao vivo sem retomada/salvamento, qualidade automática, áudio, `ended` único e limpeza de histórico |
 | 3. Importações (TMDB, TVmaze, Internet Archive) | Não iniciada | |
 | 4. API `/api/v1` | Não iniciada | |
 | 5. Verificação final | Não iniciada | |
@@ -49,36 +49,37 @@ Atualizado em: 31/12/2026
 - Admin de fontes: prioridade, status, último teste, motivo da falha, avisos de HTTP em HTTPS e HLS sem CORS, botão "Testar todas".
 - Testes: `tests/Feature/MediaSourceVerificationTest.php` (13 testes) e suíte completa com **63 testes, 813 asserções** passando; migration aplicada no MySQL local; `node --check` e `view:cache` OK.
 
+## Etapa 2 — player (corrigida)
+
+- Canal ao vivo não retoma posição, não salva progresso e não envia histórico; `PlayerController` marca `isLive` e a view omite `data-save-url`/`data-resume`; `HistoryController` zera posição/duração se receber `type=channel`.
+- Seletor de qualidade ganhou a opção **Automático** (`-1`), lista todos os níveis disponíveis (mesmo após escolha manual) e aplica o nível selecionado; seletor de áudio mantém a troca de faixas quando disponíveis.
+- Evento `ended` salva uma única vez a posição final (`duration`), sem `fetch` duplicado; `timeupdate`/`pause`/`beforeunload` não salvam depois de encerrado.
+- Histórico ganhou o botão **Limpar histórico** (`DELETE /historico`), apagando apenas os registros do usuário autenticado; remoção individual continua disponível.
+- Testes adicionados em `tests/Feature/MediaAndPlayerTest.php` e `tests/Feature/UserFeaturesTest.php` cobrindo canal ao vivo, histórico de canal sem progresso, script do player (Automático/ended único) e limpeza de histórico; suíte completa com **67 testes, 834 asserções** passando.
+
 ## Problemas confirmados nas demais etapas (a corrigir)
 
-#### Etapa 2 — player
-
-- `app/Http/Controllers/PlayerController.php:67-86`: canal ao vivo recebe `resumePosition` do histórico.
-- `public/js/player.js:55-63`: player retoma posição e salva progresso sem distinguir canal ao vivo.
-- `public/js/player.js:85-113`: seletor de qualidade não tem opção "Automático".
-- `public/js/player.js:63-73`: evento `ended` chama `saveProgress(true)` e faz um segundo `fetch` duplicado.
-
-#### Etapa 3 — importações
+### Etapa 3 — importações
 
 - `app/Services/TMDBService.php:24,33`: chamadas não enviam `language=pt-BR` e a chave de cache não inclui idioma.
 - `app/Services/InternetArchiveService.php:15-35`: `Cache::remember` guarda `[]` quando a requisição falha (cache negativo de erro).
-- `app/Jobs/ImportMovieFromTmdb.php:22-24` e `app/Jobs/ImportShowFromTvMaze.php:24-26`: retorno silencioso quando a API falha; sem `failed()`/registro de resultado no admin.
+- `app/Jobs/ImportMovieFromTmdb.php:22-24` e `ImportShowFromTvMaze.php:24-26`: retorno silencioso quando a API falha; sem `failed()`/registro de resultado no admin.
 - `app/Jobs/ImportMovieFromTmdb.php:26-40` e `ImportShowFromTvMaze.php:28-49`: `updateOrCreate` sobrescreve edições manuais em reimportação.
 - `resources/views/admin/movies/index.blade.php:7` e `resources/views/admin/series/index.blade.php:7`: importação exige ID manual, sem busca por nome e escolha do resultado.
 - `README.md` já cita `queue:work` e `schedule:work`, mas a necessidade de ambos para importações/verificações precisa ficar explícita na documentação.
 
-#### Etapa 4 — API `/api/v1`
+### Etapa 4 — API `/api/v1`
 
 - Não há Sanctum instalado (`composer.json`), nem `routes/api.php`, nem config de API no `bootstrap/app.php`.
 - Não existem API Resources, controllers de API, paginação/rate limit padronizados, fluxo de login da TV por código, nem endpoints de catálogo/favoritos/histórico.
 - `app/Http/Middleware/EnsureUserNotBlocked.php` atua no grupo `web`; precisará garantir bloqueio também na API.
 
-#### Etapa 5 — verificação final
+### Etapa 5 — verificação final
 
 - Não existe o comando `php artisan tvex:check-links`.
-- Não há testes específicos para redirecionamento, SSRF em cada salto, falhas seguidas, troca de fonte, permissões de API e todos os endpoints.
+- Não há testes específicos para permissões de API, todos os endpoints e fluxo completo do APK.
 
-### Observações de conformidade
+## Observações de conformidade
 
 - `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; não foi instalado nesta etapa para respeitar a regra de não adicionar pacote sem confirmação e não alterar dependências antes da definição do PHP.
 - A regra `MediaSource::authorized()` permanece a fonte única de autorização para site e API.
@@ -86,9 +87,9 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Iniciar a Etapa 2 (player): impedir salvar/retomar posição em canal ao vivo, adicionar "Automático" no seletor de qualidade e remover salvamento duplicado no evento `ended`.
-2. Escrever testes que falham antes da correção; atualizar `docs/PROGRESSO.md` e `docs/CHANGELOG.md`.
-3. Commitar a Etapa 2 somente após `php artisan test` passando.
+1. Iniciar a Etapa 3 (importações): corrigir TMDB (idioma/cache), Internet Archive (não cachear erro), falhas de jobs, preservar edições manuais na reimportação e busca por nome no admin.
+2. Escrever testes que falham antes da correção; atualizar `docs/PROGRESSO.md`, `docs/CHANGELOG.md` e `README.md`.
+3. Commitar a Etapa 3 somente após `php artisan test` passando.
 
 ## Pendências
 

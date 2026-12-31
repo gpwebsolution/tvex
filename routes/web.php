@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/minha-lista/{favorite}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
     Route::get('/historico', [HistoryController::class, 'index'])->name('history.index');
     Route::post('/historico', [HistoryController::class, 'update'])->name('history.update');
+    Route::delete('/historico', [HistoryController::class, 'destroyAll'])->name('history.destroy-all');
     Route::delete('/historico/{id}', [HistoryController::class, 'destroy'])->name('history.destroy');
     Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/perfil', [ProfileController::class, 'update'])->name('profile.update');

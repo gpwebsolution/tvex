@@ -160,6 +160,51 @@ class MediaAndPlayerTest extends TestCase
         $this->assertDatabaseMissing('favorites', ['watchable_type' => 'channel', 'watchable_id' => $channel->id]);
     }
 
+
+    public function test_live_channel_does_not_resume_or_expose_progress_save(): void
+    {
+        $user = User::create(['name' => 'Live', 'email' => 'live@example.com', 'password' => 'segredo123']);
+        $movie = Movie::create(['title' => 'Filme', 'slug' => 'filme-live', 'kind' => 'standard']);
+        $this->source($movie);
+        $category = ChannelCategory::create(['name' => 'TV', 'slug' => 'tv-live']);
+        $channel = Channel::create(['channel_category_id' => $category->id, 'name' => 'Canal', 'slug' => 'canal-live', 'active' => true]);
+        $this->source($channel);
+        $user->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $movie->id, 'position' => 42, 'duration' => 100, 'watched_at' => now()]);
+        $user->histories()->create(['watchable_type' => 'channel', 'watchable_id' => $channel->id, 'position' => 33, 'duration' => 100, 'watched_at' => now()]);
+
+        $this->actingAs($user)->get('/assistir/filme/filme-live')->assertOk()
+            ->assertSee('data-is-live="0"', false)
+            ->assertSee('data-resume="42"', false)
+            ->assertSee('data-save-url="'.route('history.update').'"', false);
+        $this->actingAs($user)->get('/assistir/canal/canal-live')->assertOk()
+            ->assertSee('data-is-live="1"', false)
+            ->assertSee('data-resume="0"', false)
+            ->assertDontSee('data-resume="33"', false)
+            ->assertSee('data-save-url=""', false)
+            ->assertDontSee('data-save-url="'.route('history.update').'"', false);
+    }
+
+    public function test_channel_history_update_never_stores_progress(): void
+    {
+        $user = User::create(['name' => 'Live', 'email' => 'live2@example.com', 'password' => 'segredo123']);
+        $category = ChannelCategory::create(['name' => 'TV', 'slug' => 'tv-live-2']);
+        $channel = Channel::create(['channel_category_id' => $category->id, 'name' => 'Canal', 'slug' => 'canal-live-2', 'active' => true]);
+        $this->actingAs($user)->postJson('/historico', ['type' => 'channel', 'id' => $channel->id, 'position' => 77, 'duration' => 100])->assertOk();
+        $this->assertDatabaseHas('watch_histories', [
+            'user_id' => $user->id, 'watchable_type' => 'channel', 'watchable_id' => $channel->id,
+            'position' => 0, 'duration' => 0,
+        ]);
+    }
+
+    public function test_player_script_supports_auto_quality_and_saves_ended_once(): void
+    {
+        $script = file_get_contents(public_path('js/player.js'));
+        $this->assertStringContainsString('Automático', $script);
+        $this->assertStringContainsString("auto.value = '-1'", $script);
+        $this->assertStringContainsString('isLive', $script);
+        $this->assertSame(1, substr_count($script, 'fetch(saveUrl'));
+    }
+
     public function test_home_continue_watching_hides_items_without_authorized_source(): void
     {
         $user = User::create(['name' => 'Bia', 'email' => 'bia@example.com', 'password' => 'segredo123']);

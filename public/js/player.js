@@ -19,7 +19,9 @@
     var saveUrl = video.dataset.saveUrl;
     var watchableType = video.dataset.watchableType;
     var watchableId = video.dataset.watchableId;
+    var isLive = video.dataset.isLive === '1';
     var resume = parseInt(video.dataset.resume || '0', 10);
+    var hasEnded = false;
     var lastSave = 0;
     var sources = [];
     try {
@@ -43,10 +45,10 @@
       errorBox.classList.remove('d-none');
     }
 
-    function saveProgress(force) {
-      if (!saveUrl) return;
+    function saveProgress(force, positionOverride) {
+      if (isLive || !saveUrl) return;
       var duration = Math.floor(player.duration() || 0);
-      var current = Math.floor(player.currentTime() || 0);
+      var current = positionOverride !== undefined ? Math.floor(positionOverride) : Math.floor(player.currentTime() || 0);
       if (current <= 0) return;
       var now = Date.now();
       if (!force && now - lastSave < 10000) return;
@@ -65,23 +67,17 @@
     }
 
     player.on('loadedmetadata', function () {
-      if (resume > 5 && resume < (player.duration() || 0) - 5) {
+      if (!isLive && resume > 5 && resume < (player.duration() || 0) - 5) {
         player.currentTime(resume);
       }
     });
 
-    player.on('timeupdate', function () { saveProgress(false); });
-    player.on('pause', function () { saveProgress(true); });
+    player.on('timeupdate', function () { if (!hasEnded) saveProgress(false); });
+    player.on('pause', function () { if (!hasEnded) saveProgress(true); });
     player.on('ended', function () {
-      saveProgress(true);
-      if (saveUrl) {
-        fetch(saveUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') || {}).content || '' },
-          body: JSON.stringify({ type: watchableType, id: parseInt(watchableId, 10), position: Math.floor(player.duration() || 0), duration: Math.floor(player.duration() || 0) }),
-          keepalive: true
-        }).catch(function () {});
-      }
+      if (isLive || hasEnded) return;
+      hasEnded = true;
+      saveProgress(true, player.duration());
     });
     player.on('error', function () {
       if (sourceIndex < sources.length - 1) {
@@ -112,26 +108,36 @@
       function refresh() {
         var options = [];
         for (var i = 0; i < levels.length; i++) {
-          if (levels[i].enabled !== false) {
-            var label = levels[i].height ? levels[i].height + 'p' : 'Nível ' + (i + 1);
-            if (levels[i].bitrate) label += ' · ' + Math.round(levels[i].bitrate / 1000) + ' kbps';
-            options.push({ index: i, label: label });
-          }
+          var label = levels[i].height ? levels[i].height + 'p' : 'Nível ' + (i + 1);
+          if (levels[i].bitrate) label += ' · ' + Math.round(levels[i].bitrate / 1000) + ' kbps';
+          options.push({ index: i, label: label });
         }
         select.innerHTML = '';
+        var auto = document.createElement('option');
+        auto.value = '-1';
+        auto.textContent = 'Automático';
+        select.appendChild(auto);
         options.forEach(function (level) {
           var opt = document.createElement('option');
           opt.value = level.index;
           opt.textContent = level.label;
           select.appendChild(opt);
         });
+        select.value = '-1';
         select.classList.toggle('d-none', options.length < 2);
       }
-      levels.on('addqualitylevel', refresh);
-      levels.on('removequalitylevel', refresh);
-      select.addEventListener('change', function () {
-        for (var i = 0; i < levels.length; i++) levels[i].enabled = (i === parseInt(select.value, 10));
-      });
+      if (select.dataset.listenersAttached !== '1') {
+        levels.on('addqualitylevel', refresh);
+        levels.on('removequalitylevel', refresh);
+        select.addEventListener('change', function () {
+          var chosen = parseInt(select.value, 10);
+          var currentLevels = player.qualityLevels();
+          for (var i = 0; i < currentLevels.length; i++) {
+            currentLevels[i].enabled = (chosen === -1 || i === chosen);
+          }
+        });
+        select.dataset.listenersAttached = '1';
+      }
       refresh();
     }
     function setupAudio() {
@@ -148,15 +154,19 @@
         }
         select.classList.toggle('d-none', tracks.length < 2);
       }
-      tracks.addEventListener('addtrack', refresh);
-      tracks.addEventListener('removetrack', refresh);
-      select.addEventListener('change', function () {
-        for (var i = 0; i < tracks.length; i++) tracks[i].enabled = (i === parseInt(select.value, 10));
-      });
+      if (select.dataset.listenersAttached !== '1') {
+        tracks.addEventListener('addtrack', refresh);
+        tracks.addEventListener('removetrack', refresh);
+        select.addEventListener('change', function () {
+          var currentTracks = player.audioTracks();
+          for (var i = 0; i < currentTracks.length; i++) currentTracks[i].enabled = (i === parseInt(select.value, 10));
+        });
+        select.dataset.listenersAttached = '1';
+      }
       refresh();
     }
     player.on('loadedmetadata', function () { setupQuality(); setupAudio(); });
-    window.addEventListener('beforeunload', function () { saveProgress(true); });
+    window.addEventListener('beforeunload', function () { if (!hasEnded) saveProgress(true); });
     if (sources.length) loadSource();
   });
 })();

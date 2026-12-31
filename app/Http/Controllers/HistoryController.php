@@ -51,7 +51,10 @@ class HistoryController extends Controller
         $model = $class::findOrFail($data['id']);
         $duration = (int) ($data['duration'] ?? 0);
         $position = (int) $data['position'];
-        if ($duration > 0) {
+        if ($model instanceof Channel) {
+            $duration = 0;
+            $position = 0;
+        } elseif ($duration > 0) {
             $position = min($position, $duration);
         }
         $request->user()->histories()->updateOrCreate(
@@ -59,6 +62,12 @@ class HistoryController extends Controller
             ['position' => $position, 'duration' => $duration, 'watched_at' => now()]
         );
         return response()->json(['ok' => true]);
+    }
+
+    public function destroyAll(Request $request)
+    {
+        $request->user()->histories()->delete();
+        return back()->with('status', 'Histórico limpo.');
     }
 
     private function formatPosition(int $seconds): string

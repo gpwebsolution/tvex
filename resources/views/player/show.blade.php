@@ -16,11 +16,12 @@
       controls
       preload="metadata"
       playsinline
-      data-resume="{{ (int) $resumePosition }}"
+      data-resume="{{ $isLive ? 0 : (int) $resumePosition }}"
+      data-is-live="{{ $isLive ? '1' : '0' }}"
       data-duration="{{ $source->format === 'hls' ? 0 : 0 }}"
       data-watchable-type="{{ $watchableType }}"
       data-watchable-id="{{ $playable->id }}"
-      data-save-url="{{ auth()->check() ? route('history.update') : '' }}"
+      data-save-url="{{ auth()->check() && ! $isLive ? route('history.update') : '' }}"
       data-source-url="{{ $source->url }}"
       data-source-type="{{ $source->format === 'hls' ? 'application/x-mpegURL' : ($source->format === 'webm' ? 'video/webm' : 'video/mp4') }}"
       data-sources="{{ json_encode($playerSources, JSON_UNESCAPED_SLASHES) }}"

@@ -34,3 +34,20 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 63 testes, 813 asserções, todos passando; `php artisan migrate --force` aplicou a migration no MySQL local; `node --check public/js/player.js` e `php artisan view:cache` sem erros.
 
 **Como desfazer:** reverter o commit da Etapa 1 e rodar `php artisan migrate:rollback --step=1` (remove os novos campos de `media_sources`). Sem rollback, o código anterior ignora as colunas extras.
+
+## Etapa 2 — player e histórico
+
+**Problema:** canal ao vivo retomava posição e salvava progresso como filme; seletor de qualidade não tinha opção **Automático** e escondia níveis já escolhidos; ao terminar, o player fazia dois `fetch` de progresso; não havia como limpar todo o histórico.
+
+**Causa:** `PlayerController::channel()` carregava histórico e a view expunha `data-resume`/`data-save-url` sem distinção de live; `player.js` não conhecia `isLive`, o `ended` chamava `saveProgress(true)` e outro `fetch`; `setupQuality()` não criava opção automática e filtrava níveis desabilitados; `HistoryController` não tinha ação de limpeza total.
+
+**Solução:**
+- `isLive` propagado pelo controller/view; canal ao vivo não retoma, não salva progresso e não expõe URL de salvamento; atualização de histórico de canal grava posição/duração zero.
+- `player.js`: opção **Automático** (`-1`) que reabilita todos os níveis, opções com todos os níveis disponíveis, listeners sem duplicação, áudio mantido quando disponível e salvamento único no `ended` (posição = duração) com bloqueio de salvamentos posteriores.
+- Histórico: nova rota `DELETE /historico` (`history.destroy-all`) e botão **Limpar histórico** apagando apenas os registros do usuário atual.
+
+**Arquivos alterados:** `app/Http/Controllers/PlayerController.php`, `app/Http/Controllers/HistoryController.php`, `public/js/player.js`, `resources/views/player/show.blade.php`, `resources/views/history/index.blade.php`, `routes/web.php`, `tests/Feature/MediaAndPlayerTest.php`, `tests/Feature/UserFeaturesTest.php`, `README.md`, `CLAUDE.md`, `docs/PROGRESSO.md`.
+
+**Teste:** `php artisan test` — 67 testes, 834 asserções, todos passando; `node --check public/js/player.js` e `php artisan view:cache` sem erros.
+
+**Como desfazer:** reverter o commit da Etapa 2; não há migration nesta etapa.

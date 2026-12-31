@@ -6,6 +6,9 @@
   @if($histories->isEmpty())
     <x-empty message="Você ainda não assistiu a nada por aqui." />
   @else
+    <div class="d-flex justify-content-end mb-2">
+      <form method="post" action="{{ route('history.destroy-all') }}" data-confirm="Limpar todo o histórico?">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Limpar histórico</button></form>
+    </div>
     <div class="list-group">
       @foreach($histories as $history)
         <div class="card mb-2 p-3">
