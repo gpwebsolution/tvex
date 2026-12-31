@@ -1,0 +1,49 @@
+# Logcat — Etapa 10 (celular real 2201116PG / Android 13 / API 33) — 31/12/2026
+
+- Aparelho: `8fdf2e18749e` (`veux_p_global`, 1080x2400, Android 13/API 33)
+- API local: `http://127.0.0.1:8010/api/v1` via `adb reverse tcp:8010 tcp:8010`
+- Vídeo local servido por `php artisan serve` (MP4 H.264/AAC de 30s)
+- **Crash/ANR de `com.tvex.tv`: 0 ocorrências** (`FATAL EXCEPTION`, `ANR in com.tvex.tv`, `Process: com.tvex.tv` vazios)
+
+## Erros/avisos capturados
+
+### Fragmento bruto relevante (processo do app PID 15294 e MediaPlayer)
+
+```
+12-31 19:34:18.021 W/MediaPlayerNative(15294): info/warning (3, 0)
+12-31 19:34:29.602 W/BufferQueueProducer(15294): [SurfaceView[com.tvex.tv/com.tvex.tv.MainActivity]#1(BLAST Consumer)1](id:3bbe00000001,api:3,p:1625,c:15294) detachBuffer: slot 0 is not owned by the producer (state = FREE)
+12-31 19:34:29.604 W/BufferQueueProducer(15294): [SurfaceView[com.tvex.tv/com.tvex.tv.MainActivity]#1(BLAST Consumer)1](id:3bbe00000001,api:3,p:1625,c:15294) detachBuffer: slot 1 is not owned by the producer (state = FREE)
+12-31 19:34:29.605 W/BufferQueueProducer(15294): [SurfaceView[com.tvex.tv/com.tvex.tv.MainActivity]#1(BLAST Consumer)1](id:3bbe00000001,api:3,p:1625,c:15294) detachBuffer: slot 2 is not owned by the producer (state = FREE)
+12-31 19:34:29.607 W/BufferQueueProducer(15294): [SurfaceView[com.tvex.tv/com.tvex.tv.MainActivity]#1(BLAST Consumer)1](id:3bbe00000001,api:3,p:1625,c:15294) detachBuffer: slot 7 is not owned by the producer (state = ACQUIRED)
+12-31 19:34:29.633 W/BufferQueueProducer(15294): [SurfaceView[com.tvex.tv/com.tvex.tv.MainActivity]#1(BLAST Consumer)1](id:3bbe00000001,api:3,p:1625,c:15294) detachBuffer: slot 63 is not owned by the producer (state = FREE)
+12-31 19:34:29.682 W/MiuiMagicPointerUtilsStubHeadImpl(15294): MiuiMagicPointerUtilsStubHeadImpl has been initialized !!
+12-31 19:34:32.187 E/SurfaceSyncer(15294): Failed to find sync for id=0
+12-31 19:34:32.187 E/SurfaceSyncer(15294): Failed to find sync for id=1
+12-31 19:34:32.187 E/SurfaceSyncer(15294): Failed to find sync for id=2
+12-31 19:34:32.596 W/MediaPlayerNative(15294): info/warning (3, 0)
+12-31 19:34:32.602 W/AidlConversion(15294): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-31 19:34:32.607 W/AidlConversion(15294): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+```
+
+Observação: o `W/BufferQueueProducer ... detachBuffer` se repetiu para os slots 0 a 63
+no momento em que o app foi para segundo plano. O `E/SurfaceSyncer` e o segundo
+`W/MediaPlayerNative` aparecem na volta ao primeiro plano, junto com a recriação do
+decodificador (`MediaCodec`/`MediaPlayer`) e o reinício do vídeo do início.
+
+### Falha de rede (simulada removendo `adb reverse tcp:8010`)
+
+A exceção é capturada no `ApiClient` e exibida na interface; não gera linha no logcat.
+
+```
+Erro network_error (0): Falha de rede: Failed to connect to /127.0.0.1:8010
+```
+
+## Logs completos dos testes
+
+Os filtros usados foram:
+
+```sh
+adb -s 8fdf2e18749e logcat -d -v time | grep -E 'FATAL EXCEPTION|ANR in com\.tvex\.tv|Process: com\.tvex\.tv'
+adb -s 8fdf2e18749e logcat -d -v time --pid=$(adb -s 8fdf2e18749e shell pidof com.tvex.tv) | grep -E ' (E|W|F)/'
+adb -s 8fdf2e18749e logcat -d -v time | grep -E 'MediaPlayerNative|MediaCodec|SurfaceSyncer'
+```

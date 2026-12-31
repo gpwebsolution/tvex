@@ -188,3 +188,23 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `./gradlew :app:assembleDebug` com sucesso; APK debug instalado no emulador `gpmon_qa` (Android 15/API 35, KVM) apontando para API SQLite temporária (porta 8010) e vídeo MP4 local. Validados: login por código aprovado no site, PIN errado/correto do perfil Kids, filtro infantil (sem Filme Adulto/Canal Esportes), reprodução de filme, episódio e canal, favorito adicionado/removido, continuar assistindo, histórico de filme/episódio/canal (inclusive remoção permanecendo na tela de Histórico), persistência de token ao reiniciar, logout com revogação no banco e 0 exceções `AndroidRuntime`. Suíte PHP mantida em 105 testes/1524 asserções.
 
 **Como desfazer:** remover a pasta `android/` e as referências documentais; não há migration ou alteração no backend. O APK debug pode ser apagado de `android/app/build/`. Assinatura de release e dispositivo físico continuam pendentes.
+
+## Etapa 10 — teste no celular real
+
+**Problema:** a Etapa 9 só tinha sido validada em emulador; faltava exercitar o APK debug em celular físico, com API local via `adb reverse` e vídeo local, cobrindo login, perfis/PIN, catálogo, reprodução, favoritos, histórico, logout, rotação, segundo plano e perda de rede.
+
+**Causa:** nenhuma alteração de código nesta etapa; a validação física era a pendência externa registrada na Etapa 9.
+
+**Solução (teste executado, sem alteração de código):**
+- Aparelho real Xiaomi `2201116PG` (`veux_p_global`, Android 13/API 33), conectado por USB (`adb devices`).
+- API Laravel com SQLite temporário em `/tmp` e `php artisan serve` em `127.0.0.1:8010`; `adb reverse tcp:8010 tcp:8010`; MP4 H.264/AAC local de 30 s em `public/stage10-validation.mp4` (ignorado pelo Git e removido ao final).
+- Usuário e três perfis de teste criados no banco temporário: Ana (principal), Criança (infantil, PIN 1234) e João (PIN 5678); fonte do filme Big Buck Bunny apontada para o vídeo local.
+- Fluxos validados: login por código da TV aprovado no site, seletor de perfis, PIN errado/correto, filtro infantil no catálogo, detalhes, reprodução do MP4 local, gravação de histórico, continuar assistindo, favoritos por perfil, remoção de histórico, logout com revogação do token, perda de rede simulada pela remoção do `adb reverse` e retorno do vídeo após segundo plano.
+- Erros encontrados e registrados: rotação recria a Activity e volta ao seletor de perfis (perde o player); segundo plano/retorno reinicia o vídeo do começo; mensagem de PIN inclui JSON cru da API; erro de rede expõe texto técnico e "Voltar" cai no seletor de perfis; `device_name` fixo como emulador no código.
+- Logcat dos erros salvo em `docs/logcat-etapa10.txt`; 0 crashes/ANRs de `com.tvex.tv`.
+
+**Arquivos alterados:** `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/logcat-etapa10.txt` (novo). Sem alteração de código, migration ou banco.
+
+**Teste:** execução real no aparelho `8fdf2e18749e` (Android 13) com logs e banco temporários; 0 `FATAL EXCEPTION`/ANR; erros funcionais listados acima. Nenhum arquivo temporário (banco, vídeo, captura) foi mantido no repositório.
+
+**Como desfazer:** reverter o commit documental da Etapa 10; não há código, migration ou configuração a desfazer. Para repetir, recriar banco SQLite temporário, vídeo local e `adb reverse`, e limpar os dados do app no aparelho.

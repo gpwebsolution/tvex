@@ -16,6 +16,7 @@ Atualizado em: 31/12/2026
 | 7. Correções antes de crescer | Concluída (automatizada) | Login da TV com `user_code` visível e `device_code` secreto em hash, confirmação com nome do aparelho e limites; arquivo temporário removido e ignorado; 24 canais de demonstração desativados por falta de prova de redistribuição |
 | 8. Perfis | Concluída (automatizada) | Até 5 perfis por conta, PIN com hash e bloqueio temporário, perfil infantil, favoritos/histórico/continuar assistindo isolados por perfil e restrições no servidor em site e API |
 | 9. App Android TV (APK) | Concluída (emulador) | Projeto Android nativo em Java, login por código da TV, perfis/PIN, catálogo, reprodução, favoritos, histórico/continuar e logout; APK debug validado em emulador Android 15 |
+| 10. Teste no celular real | Concluída (com erros registrados) | APK debug testado em Xiaomi 2201116PG (Android 13) com API SQLite temporária e vídeo local; login, perfis/PIN, filtro infantil, catálogo, reprodução, favoritos, histórico/continuar, logout, rotação, segundo plano e perda de rede; 0 crashes, mas rotação e segundo plano perdem o estado do player |
 
 ## Etapa 0 — ambiente e diagnóstico
 
@@ -131,6 +132,21 @@ Atualizado em: 31/12/2026
 - Validação prática no emulador `gpmon_qa` (Android 15/API 35, KVM) com API em SQLite temporário na porta 8010 e vídeo MP4 local: login por código aprovado no site, perfil Kids com PIN errado e correto, bloqueio de Filme Adulto/Canal Esportes no Kids, reprodução dos três tipos, favorito adicionado/removido, continuar assistindo e histórico exibidos, remoção de item do histórico permanecendo na tela de Histórico, token persistido após reiniciar o app, logout revogando token no banco e 0 erros `AndroidRuntime`.
 - Limitações: APK debug sem assinatura de release; validação em dispositivo físico e publicação ainda pendentes; app cobre seleção de perfis (CRUD completo de perfis permanece no site/API).
 
+## Etapa 10 — teste no celular real (erros registrados)
+
+- Aparelho real: `8fdf2e18749e` — Xiaomi `2201116PG` (`veux_p_global`), Android 13/API 33, tela 1080x2400. APK debug da Etapa 9 instalado e limpo com `pm clear`.
+- Ambiente temporário: SQLite em `/tmp/tvex-stage10.sqlite` (migrado e populado com `DemoCatalogSeeder`), usuário `celular@tvex.test`, perfis **Ana** (principal), **Criança** (infantil, PIN `1234`) e **João** (PIN `5678`). O filme Big Buck Bunny teve a fonte alterada para `http://127.0.0.1:8010/stage10-validation.mp4`, um MP4 H.264/AAC local de 30 s gerado fora do repositório.
+- API servida em `127.0.0.1:8010` com `php artisan serve`; `adb reverse tcp:8010 tcp:8010`; app apontado para `http://127.0.0.1:8010/api/v1`.
+- **Fluxos confirmados no aparelho:** login por código da TV exibido no app e autorizado no site (dois ciclos), token persistido, seletor de perfis, PIN errado (`0000`) com bloqueio e PIN correto (`1234`) entrando no perfil infantil, filtro infantil (Criança só vê classificados como L; Ana vê também 12/14/16, ex.: Tears of Steel/Sintel/Sita Sings the Blues), catálogo de filmes e detalhes, reprodução do MP4 local com status "Reproduzindo", histórico salvo e continuar assistindo exibido, favorito adicionado e isolado por perfil, histórico listado e removido, logout encerrando a sessão e revogando o token no banco (`api_tokens` 1 → 0), perda de rede ao remover o `adb reverse` com tela de erro `network_error` e recuperação ao restaurar o reverse.
+- **Erros/limitações encontrados (para corrigir antes/durante a Etapa 11):**
+  1. **Rotação perde todo o estado:** girar a tela (retrato → paisagem → retrato), inclusive durante a reprodução, recria a `MainActivity` e volta para "Quem está assistindo?", interrompendo o vídeo. Não há `configChanges` nem salvamento de estado.
+  2. **Segundo plano reinicia o vídeo:** ao pressionar Home e voltar ao app, o `VideoView` é recriado e o vídeo recomeça do início; em um ciclo o histórico voltou para 1/30 e, em outro, recomeçou de 0 marcando 9/30 e depois 19/30. Não há pausa/retomada preservando a posição.
+  3. **Mensagem de PIN crua:** a mensagem exibida inclui JSON da API: `PIN do perfil incorreto. {"pin":["PIN incorreto."]}`.
+  4. **Erro de rede técnico e navegação:** a tela mostra `Falha de rede: Failed to connect to /127.0.0.1:8010`; o botão "Voltar" leva ao seletor de perfis em vez da tela anterior.
+  5. **Nome do aparelho fixo (observação de código):** a Etapa 9 envia `device_name` fixo como `TVEX Android TV (emulador)` mesmo em celular real.
+- **Logcat:** `docs/logcat-etapa10.txt` — **0 crashes/ANRs** de `com.tvex.tv`; avisos de `BufferQueueProducer` ao ir para segundo plano, `SurfaceSyncer` e `MediaPlayerNative` ao recriar o player na volta. A exceção de rede é capturada pelo app e não aparece no logcat.
+- **Limpeza:** servidor parado, banco temporário e vídeo local removidos, `adb reverse` removido, dados do app limpos no aparelho (token de teste apagado), rotação restaurada para retrato. Nenhum banco, vídeo ou captura foi commitado.
+
 ## Observações de conformidade
 
 - `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; continua não instalado para respeitar a regra de não adicionar pacote sem confirmação.
@@ -140,8 +156,9 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Assinar um APK de release e validar o APK em dispositivo físico Android TV apontando para a API `/api/v1` em produção/homologação.
-2. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` (canais seguem inativos até a prova de redistribuição) e configurar SMTP/worker/scheduler/hospedagem de produção.
+1. Etapa 11: migrar o app para Kotlin/Compose/Media3 corrigindo os erros da Etapa 10 (rotação, segundo plano, mensagens de PIN/rede e estado do player), manter o `applicationId com.tvex.tv` e as funções atuais.
+2. Assinar um APK de release e validar o APK em dispositivo físico Android TV apontando para a API `/api/v1` em produção/homologação.
+3. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` (canais seguem inativos até a prova de redistribuição) e configurar SMTP/worker/scheduler/hospedagem de produção.
 
 ## Pendências
 
@@ -151,5 +168,6 @@ Atualizado em: 31/12/2026
 - [x] Validar navegador/player pela revisão já registrada em Chrome headless (filme, episódio e canal).
 - [x] Etapa 8 concluída com perfis, PIN, perfil infantil, dados isolados e restrições no servidor; migration validada no MySQL local.
 - [x] Validar em emulador Android 15 o fluxo completo do APK debug (login por código, perfis/PIN, catálogo, reprodução, favoritos, histórico/continuar e logout).
+- [x] Validar a Etapa 10 em celular real (Android 13) com API SQLite temporária e vídeo local; erros de rotação, segundo plano, mensagens e logcat registrados em `docs/PROGRESSO.md` e `docs/logcat-etapa10.txt`.
 - [ ] Assinar APK de release e validar em dispositivo físico Android TV.
 - [x] Revisar as telas de perfis em navegador real (Chrome headless 159, desktop/mobile).
