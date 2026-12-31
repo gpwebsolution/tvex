@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\Api\AppVersionController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\FavoriteController;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.')->group(function () {
     Route::middleware('throttle:api')->group(function () {
+        Route::get('/app/version', [AppVersionController::class, 'show'])->name('app.version');
         Route::middleware('throttle:api-auth')->group(function () {
             Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
             Route::post('/auth/device', [AuthController::class, 'deviceStart'])->name('auth.device.start');

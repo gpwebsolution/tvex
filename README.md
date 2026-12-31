@@ -101,7 +101,7 @@ Principais grupos: autenticação (`/auth/login`, `/auth/logout`, `/auth/me`, `/
 
 ## Aplicativo Android TV (APK)
 
-Projeto nativo em `android/` (Java, `compileSdk 35`, `minSdk 23`). Requer JDK 17 e Android SDK; configure `ANDROID_HOME` ou `android/local.properties` (`sdk.dir=...`).
+Projeto nativo em `android/` em **Kotlin + Jetpack Compose + Media3/ExoPlayer** (`compileSdk 36`, `targetSdk 35`, `minSdk 23`, `applicationId com.tvex.tv`), com interface para toque no celular e D-pad/foco na TV. Requer JDK 17 e Android SDK; configure `ANDROID_HOME` ou `android/local.properties` (`sdk.dir=...`).
 
 ```bash
 cd android
@@ -110,15 +110,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.tvex.tv/.MainActivity
 ```
 
-O APK debug fica em `android/app/build/outputs/apk/debug/app-debug.apk`. Na tela de login, a URL padrão é `http://10.0.2.2:8000/api/v1` (host visto pelo emulador Android); informe a URL da API no dispositivo físico ou em outra porta se necessário. O login usa o código de 8 caracteres exibido na TV, autorizado pelo usuário em `/tv/entrar` no site. HTTP em texto claro está habilitado para desenvolvimento local; para produção use HTTPS.
+O APK debug fica em `android/app/build/outputs/apk/debug/app-debug.apk` e usa por padrão `http://10.0.2.2:8000/api/v1` (host visto pelo emulador Android); para outro endereço, informe a URL na tela de login ou gere com `./gradlew :app:assembleDebug -PTVEX_API_URL_DEBUG=http://127.0.0.1:8000/api/v1` (em dispositivo físico use `adb reverse tcp:8000 tcp:8000`). O login usa o código de 8 caracteres exibido na TV, autorizado pelo usuário em `/tv/entrar` no site. HTTP em texto claro está habilitado apenas no build debug; o release exige HTTPS e usa `https://api.tvex.example/api/v1` por padrão (sobrescreva com `-PTVEX_API_URL_RELEASE=https://...`).
 
-Validado em emulador Android 15 (`gpmon_qa`) com API temporária: login por código, perfis/PIN e filtro infantil, filme/episódio/canal, favoritos, continuar assistindo, histórico e logout. Assinatura de release e validação em dispositivo físico ainda pendentes.
+Para assinar o release, crie `android/keystore.properties` (ignorado pelo Git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`, apontando para uma chave fora do repositório; depois rode `./gradlew :app:assembleRelease` (`android/app/build/outputs/apk/release/app-release.apk`). O app consulta `GET /api/v1/app/version` para avisar sobre atualizações configuradas no admin.
+
+Validado em emulador Android 15 (`gpmon_qa`) e no celular físico Xiaomi `2201116PG` (Android 13): login por código, perfis/PIN, home com imagens, detalhes, favoritos, reprodução Media3 e histórico salvo em segundo plano. Testes JVM: `./gradlew :app:testDebugUnitTest` (19 testes). Validação visual de rotação/segundo plano/D-pad em Android TV dedicado ainda pendente.
 
 ## Funcionalidades
 
 - Autenticação: cadastro, login, logout, recuperação e troca de senha, bloqueio de usuário.
 - API JSON `/api/v1` com Bearer token próprio, login por código da TV, catálogo, reprodução com alternativas/legendas, favoritos e histórico.
-- Aplicativo Android TV nativo em `android/` (Java) com login por código da TV, perfis/PIN, catálogo, reprodução de filme/episódio/canal, favoritos, histórico/continuar assistindo; APK debug validado em emulador Android 15.
+- Aplicativo Android TV/celular nativo em `android/` (Kotlin, Compose e Media3) com login por código da TV, perfis/PIN, catálogo, reprodução de filme/episódio/canal, favoritos, histórico/continuar assistindo e verificação de atualização; APK debug validado em emulador Android 15 e celular físico, release assinado gerado.
 - Início com banner dinâmico e carrosséis separados por categoria (filmes padrão, séries, séries de animação, desenhos, documentários, clássicos, gratuitos), continuar assistindo com progresso, TV ao vivo e seção própria de esportes, com setas exibidas apenas quando há overflow. Página dedicada `/continuar-assistindo` com retomada e remoção de itens.
 - Filmes, séries, desenhos e documentários com filtros, ordenação, paginação em português e detalhes responsivos.
 - TV ao vivo e esportes por categorias, com paginação, troca de canal e teste de transmissão.

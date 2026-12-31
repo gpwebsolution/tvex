@@ -1,6 +1,6 @@
 # API `/api/v1` — TVEX
 
-Status: **implementada na Etapa 4, verificada na Etapa 5, ampliada nas Etapas 6 e 8 e consumida pelo app Android TV da Etapa 9** (cobertura por testes de feature e validação do APK debug em emulador Android 15; dispositivo físico/release ainda pendentes).
+Status: **implementada na Etapa 4, verificada na Etapa 5, ampliada nas Etapas 6 e 8 e consumida pelo app Android/Kotlin da Etapa 11** (cobertura por testes de feature, testes JVM do app e validação do APK debug em emulador Android 15 e celular físico Xiaomi; dispositivo Android TV dedicado ainda pendente).
 
 Base: `/api/v1`. Todas as respostas são JSON. A autenticação usa **Bearer token próprio do TVEX**: o token é entregue uma única vez ao cliente e armazenado no banco apenas como hash SHA-256 (`api_tokens.token_hash`). Não é necessário instalar Sanctum.
 
@@ -16,6 +16,23 @@ Base: `/api/v1`. Todas as respostas são JSON. A autenticação usa **Bearer tok
 - Usuário bloqueado recebe HTTP 403 `user_blocked` mesmo com token válido; o login também é bloqueado.
 - Perfil ativo: endpoints de dados do usuário e do catálogo autenticado usam o perfil ativo. Envie `X-Profile-Id` (ou `profile_id`) para escolher um perfil; sem o cabeçalho, é usado o perfil principal. Se o perfil tiver PIN, envie `X-Profile-Pin` (ou `profile_pin`); erros: `423 profile_pin_required`, `423 profile_locked` e `422 profile_pin_invalid`.
 - Catálogo e reprodução são públicos, mas aceitam `Authorization: Bearer` opcional + `X-Profile-Id`: com um token/perfil válidos, as mesmas restrições de perfil infantil são aplicadas; sem token, não há restrição de perfil. Token inválido em rota pública com Bearer retorna `401 unauthenticated`.
+
+## Versão do app (público)
+
+### `GET /app/version`
+
+Retorna a versão mais recente configurada no admin (chaves `app_version_code`, `app_version_name`, `app_download_url` e `app_update_notes` em `settings`). Campos vazios ou URL que não use `http`/`https` viram `null`.
+
+```json
+{
+  "data": {
+    "version_code": 2,
+    "version_name": "1.1.0",
+    "download_url": "https://exemplo.com/tvex-1.1.0.apk",
+    "notes": "Correções e melhorias"
+  }
+}
+```
 
 ## Autenticação
 

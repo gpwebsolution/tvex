@@ -147,6 +147,17 @@ Atualizado em: 31/12/2026
 - **Logcat:** `docs/logcat-etapa10.txt` — **0 crashes/ANRs** de `com.tvex.tv`; avisos de `BufferQueueProducer` ao ir para segundo plano, `SurfaceSyncer` e `MediaPlayerNative` ao recriar o player na volta. A exceção de rede é capturada pelo app e não aparece no logcat.
 - **Limpeza:** servidor parado, banco temporário e vídeo local removidos, `adb reverse` removido, dados do app limpos no aparelho (token de teste apagado), rotação restaurada para retrato. Nenhum banco, vídeo ou captura foi commitado.
 
+## Etapa 11 — app Android em Kotlin/Compose/Media3 e release assinada
+
+- App `com.tvex.tv` migrado de Java/`VideoView` para **Kotlin + Jetpack Compose + Media3/ExoPlayer** (mantendo `applicationId com.tvex.tv`), com `compileSdk 36`, `targetSdk 35`, `minSdk 23`, `versionCode 2`/`versionName 1.1.0`; telas de login por código, perfis/PIN, início com banner e fileiras, catálogo/busca, detalhes de filme/série/canal, favoritos/continuar/histórico, ajustes (inclui atualização do app) e player com controles próprios, faixas de áudio/legenda, alternativas, ±10s, retomada e modo imersivo; navegação por toque (celular) e D-pad/foco (TV).
+- Correções dos erros da Etapa 10: `MainActivity` usa `configChanges` para não recriar na rotação; `onStart`/`onStop` pausam o player e salvam histórico, retomando na volta; PIN incorreto exibe mensagem amigável sem JSON; erro de rede mostra texto amigável e mantém a tela anterior; `device_name` usa fabricante/modelo reais (`TVEX Xiaomi 2201116PG`).
+- Imagens relativas da API (`/images/demo/...`) resolvidas contra a origem da API (`MediaUrls.absolute`/`ProvideBaseUrl`); Coil com cache em disco/memória; HTTP liberado apenas no build debug via `usesCleartextTraffic` + `network_security_config` específico, release exige HTTPS.
+- Endpoint público `GET /api/v1/app/version` lê as chaves `Setting` `app_version_code`, `app_version_name`, `app_download_url` e `app_update_notes`; URL só é exposta se for `http`/`https`.
+- Assinatura de release: keystore RSA 4096 fora do repositório em `~/.android-keystores/tvex-release.jks`; credenciais em `android/keystore.properties` (ignorado pelo Git com `*.jks`/`*.keystore`/`keystore/`); `android/gradle.properties` com heap de 4 GB para D8/R8.
+- **Testes automatizados:** `./gradlew :app:testDebugUnitTest` — **19 testes** passando (`ApiPolicyTest` 6, `ModelsParsingTest` 5, `PlayerSupportTest` 5, `UtilTest` 3); `php artisan test --filter=ApiAppVersionTest` — **3 testes, 12 asserções** passando; suíte PHP completa — **108 testes, 1536 asserções** passando; `assembleDebug` e `assembleRelease` concluíram sem erros; `apksigner verify` confirmou APK release assinado (v1 e v2, SHA-256 `c1294679e028b27d46fd7badb96b0a395d7991a6bd2e0131fa565037ce5bc39b`), `versionCode 2`/`versionName 1.1.0` e `usesCleartextTraffic=false` no release.
+- **Teste real no Xiaomi `2201116PG` (Android 13) com API local via `adb reverse`:** login por código da TV, seleção de perfil, início com imagens e fileiras carregadas, detalhes de filme, favoritar (rótulo muda para “Remover dos favoritos”), reprodução com Media3/ExoPlayer (frames decodificados), histórico salvo ao ir para segundo plano (`position=16`, `duration=596`) e item de favorito/histórico persistidos no banco. O aparelho foi assumido pelo usuário durante o teste; rotação/segundo plano visuais não foram concluídos e ficam para a validação em TV/dispositivo dedicado. Conta, dispositivos, tokens, favoritos e histórico de teste foram removidos; dados do app limpos; rotação automática restaurada; `adb reverse` removido.
+- Pendências: validar visualmente rotação, segundo plano e D-pad em Android TV/dispositivo dedicado; configurar as chaves de versão no admin; apontar o release para a URL real de produção com HTTPS.
+
 ## Observações de conformidade
 
 - `AGENTS.md` (bootstrap do Laravel Boost) pede instalação de `laravel/boost`; continua não instalado para respeitar a regra de não adicionar pacote sem confirmação.
@@ -156,8 +167,8 @@ Atualizado em: 31/12/2026
 
 ## Próximo passo
 
-1. Etapa 11: migrar o app para Kotlin/Compose/Media3 corrigindo os erros da Etapa 10 (rotação, segundo plano, mensagens de PIN/rede e estado do player), manter o `applicationId com.tvex.tv` e as funções atuais.
-2. Assinar um APK de release e validar o APK em dispositivo físico Android TV apontando para a API `/api/v1` em produção/homologação.
+1. Validar o APK no dispositivo Android TV/dedicado (rotação, segundo plano, D-pad) e configurar a URL/HTTPS de produção no build release.
+2. Iniciar a Etapa 12 (catálogo maior: 200 filmes, 40 desenhos, 40 documentários e 30 séries; importação em lote retomável; revisão; canais públicos brasileiros; admin M3U/CSV inativo com aprovação/teste em lote).
 3. Preencher `TMDB_TOKEN` para importações reais, cadastrar fontes definitivas com ficha em `docs/fontes-autorizadas.md` (canais seguem inativos até a prova de redistribuição) e configurar SMTP/worker/scheduler/hospedagem de produção.
 
 ## Pendências
@@ -169,5 +180,5 @@ Atualizado em: 31/12/2026
 - [x] Etapa 8 concluída com perfis, PIN, perfil infantil, dados isolados e restrições no servidor; migration validada no MySQL local.
 - [x] Validar em emulador Android 15 o fluxo completo do APK debug (login por código, perfis/PIN, catálogo, reprodução, favoritos, histórico/continuar e logout).
 - [x] Validar a Etapa 10 em celular real (Android 13) com API SQLite temporária e vídeo local; erros de rotação, segundo plano, mensagens e logcat registrados em `docs/PROGRESSO.md` e `docs/logcat-etapa10.txt`.
-- [ ] Assinar APK de release e validar em dispositivo físico Android TV.
+- [x] Assinar APK de release (v1/v2, chave fora do repositório) e verificar manifesto/versão; falta validar em dispositivo físico Android TV dedicado.
 - [x] Revisar as telas de perfis em navegador real (Chrome headless 159, desktop/mobile).

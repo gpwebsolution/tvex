@@ -208,3 +208,23 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** execução real no aparelho `8fdf2e18749e` (Android 13) com logs e banco temporários; 0 `FATAL EXCEPTION`/ANR; erros funcionais listados acima. Nenhum arquivo temporário (banco, vídeo, captura) foi mantido no repositório.
 
 **Como desfazer:** reverter o commit documental da Etapa 10; não há código, migration ou configuração a desfazer. Para repetir, recriar banco SQLite temporário, vídeo local e `adb reverse`, e limpar os dados do app no aparelho.
+
+
+## Etapa 11 — app Android Kotlin/Compose/Media3 e release assinada
+
+**Problema:** o app da Etapa 9 era Java com `VideoView` e tinha os defeitos registrados na Etapa 10 (rotação recriava a Activity e perdia o player, segundo plano reiniciava o vídeo, PIN exibia JSON cru, erro de rede mostrava texto técnico e `device_name` era fixo); além disso não havia APK de release assinado nem endpoint de atualização.
+
+**Causa:** `MainActivity` sem `configChanges`/tratamento de ciclo de vida, player preso à View, mensagens de erro montadas com detalhes da API, nome de aparelho constante e ausência de keystore/fluxo de atualização.
+
+**Solução:**
+- Migração completa para Kotlin + Jetpack Compose + Media3/ExoPlayer em `android/`, com `compileSdk 36`, `targetSdk 35`, `minSdk 23`, `versionCode 2`/`versionName 1.1.0`, navegação TV (D-pad/foco) e celular (toque), telas de login/perfis/catálogo/busca/detalhes/favoritos/continuar/histórico/ajustes e player com faixas, alternativas, retomada e imersão.
+- `configChanges` na `MainActivity`; `onStart`/`onStop` pausam/retomam o player e salvam o histórico; erro de PIN usa mensagem do servidor sem `details`; erro de rede amigável; `DeviceIdentity` com fabricante/modelo reais.
+- Resolução de URLs relativas de imagens contra a API, cache Coil em disco/memória, `network_security_config` separado debug/release e `usesCleartextTraffic` só no debug; `gradle.properties` com heap de 4 GB.
+- Assinatura condicional por `android/keystore.properties` (ignorado) com chave fora do repositório; endpoint público `GET /api/v1/app/version` baseado em `Setting` e verificação de atualização no app.
+- Testes JVM (`ApiPolicyTest`, `ModelsParsingTest`, `PlayerSupportTest`, `UtilTest`) e `ApiAppVersionTest` no backend.
+
+**Arquivos alterados:** `android/app/build.gradle.kts`, `android/build.gradle.kts`, `android/gradle.properties` (novo), `android/.gitignore`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/tvex/tv/**` (Kotlin/Compose/Media3; removidos `MainActivity.java`/`ApiClient.java`), `android/app/src/test/**` (novo), `android/app/src/debug/**` e `android/app/src/release/**` (novos), `app/Http/Controllers/Api/AppVersionController.php` (novo), `routes/api.php`, `tests/Feature/ApiAppVersionTest.php` (novo), `README.md`, `CLAUDE.md`, `docs/api.md`, `docs/PROGRESSO.md`, `docs/CHANGELOG.md`.
+
+**Teste:** `./gradlew :app:testDebugUnitTest` — 19 testes passando; `php artisan test --filter=ApiAppVersionTest` — 3 testes/12 asserções; `assembleDebug` e `assembleRelease` com sucesso; `apksigner verify` confirmou assinatura v1/v2 e `aapt2 dump badging` confirmou `com.tvex.tv` 1.1.0 (2), `usesCleartextTraffic=false` no release. Teste no Xiaomi `2201116PG` (Android 13, API local via `adb reverse`): login por código, perfil, home/imagens, detalhe, favoritar, reprodução Media3 e histórico salvo em segundo plano (`position=16`/`duration=596`); rotação visual não concluída por interrupção do uso do aparelho. Suíte PHP completa: 108 testes/1536 asserções, todos passando.
+
+**Como desfazer:** reverter o commit da Etapa 11; remover `android/keystore.properties` e a chave `~/.android-keystores/tvex-release.jks` (não versionados); o endpoint de versão pode ser removido revertendo `routes/api.php`, controller e teste, sem migration.
