@@ -1,6 +1,6 @@
 # API `/api/v1` — TVEX
 
-Status: **implementada na Etapa 4 e verificada na Etapa 5** (cobertura por testes de feature; validação em dispositivo físico do APK ainda pendente).
+Status: **implementada na Etapa 4, verificada na Etapa 5 e ampliada na Etapa 6** (cobertura por testes de feature; validação em dispositivo físico do APK ainda pendente).
 
 Base: `/api/v1`. Todas as respostas são JSON. A autenticação usa **Bearer token próprio do TVEX**: o token é entregue uma única vez ao cliente e armazenado no banco apenas como hash SHA-256 (`api_tokens.token_hash`). Não é necessário instalar Sanctum.
 
@@ -145,6 +145,7 @@ Resposta (filme/episódio/canal):
 ### Histórico
 
 - `GET /history` — paginado (`per_page`), somente itens ainda reproduzíveis. Campos: `id`, `type`, `position`, `duration`, `progress`, `watched_at`, `item`.
+- `GET /continue-watching` — lista os itens em andamento do usuário autenticado (filmes e episódios com fonte autorizada, posição > 0 e progresso abaixo de 98%/5 segundos do fim). Parâmetro `limit` opcional de 1 a 50 (padrão 20). Canais, itens concluídos e conteúdos sem fonte autorizada são omitidos. Retorna `{ "data": [ { "id", "type", "position", "duration", "progress", "watched_at", "item" } ] }`, ordenado por `watched_at` decrescente.
 - `POST /history` — corpo `{ "type": "movie|episode|channel", "id": 123, "position": 42, "duration": 100 }`. Posição é limitada à duração; para `channel`, posição e duração são gravadas como `0`. `404` para conteúdo não reproduzível.
 - `DELETE /history/{id}` — remove um registro do próprio usuário; `204`.
 - `DELETE /history` — limpa todo o histórico do usuário; `204`.

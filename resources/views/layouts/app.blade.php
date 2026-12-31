@@ -24,6 +24,7 @@
         <input class="form-control form-control-sm" type="search" name="q" value="{{ request('q') }}" placeholder="Pesquisar..." aria-label="Pesquisar">
       </form>
       @auth
+        <a class="nav-link d-inline-block me-2 @if(request()->routeIs('continue.index')) active @endif" href="{{ route('continue.index') }}">Continuar</a>
         <a class="nav-link d-inline-block me-2" href="{{ route('favorites.index') }}">Minha lista</a>
         <a class="nav-link d-inline-block me-2" href="{{ route('history.index') }}">Histórico</a>
         @if(auth()->user()->isAdmin())<a class="nav-link d-inline-block me-2" href="{{ route('admin.dashboard') }}">Admin</a>@endif

@@ -12,6 +12,7 @@ Atualizado em: 31/12/2026
 | 3. Importações (TMDB, TVmaze, Internet Archive) | Concluída | TMDB pt-BR/cache por idioma, Archive sem cachear falha, resultado de jobs no admin, reimportação preserva edições e busca por nome |
 | 4. API `/api/v1` | Concluída | Tokens Bearer próprios, login por código da TV, catálogo, reprodução, favoritos e histórico |
 | 5. Verificação final | Concluída (automatizada) | Comando `tvex:check-links`, testes de API/permissões e validação final da suíte |
+| 6. Catálogo ampliado, continuar assistindo e player avançado | Concluída (automatizada) | 58 filmes, 16 séries, 24 canais; categorias separadas; `ContinueWatchingService`; página/API de continuar assistindo; player com controles próprios, configurações e cast |
 
 ## Etapa 0 — ambiente e diagnóstico
 
@@ -87,6 +88,15 @@ Atualizado em: 31/12/2026
 - Suíte completa: **92 testes, 1099 asserções**, todos passando. `route:cache`, `view:cache`, `route:clear` e `view:clear` sem erros.
 - Teste de fumaça HTTP real executado com `php artisan serve` em banco SQLite temporário (removido ao final), cobrindo `/api/v1/home`, `/movies`, `/movies/{id}`, `/playback/movie/{id}`, `/auth/login`, `/auth/me`, `/favorites` (POST/GET), `/history` (POST/GET) e `/auth/device` (início/status): 8 fileiras na home, 12 filmes, reprodução de "Tears of Steel" com URL autorizada, favorito/histórico persistidos e código de TV pendente.
 - Pendência externa: validação em dispositivo físico/APK real; os fluxos do site/player já foram validados anteriormente em Chrome headless e a API está coberta por testes de feature (incluindo autenticação, bloqueio, permissões de dono e visibilidade por fonte autorizada) e pelo teste de fumaça HTTP.
+
+## Etapa 6 — catálogo ampliado, continuar assistindo e player avançado
+
+- `DemoCatalogSeeder` ampliado: **58 filmes** (30 `standard`, 14 `cartoon`, 14 `documentary`), **16 séries** (38 episódios, 15 `standard` e 1 `cartoon`), **24 canais** (14 gerais e 10 de esportes) e **8 categorias** de conteúdo (`animacao`, `ficcao`, `documentario`, `classicos`, `aventura`, `suspense`, `comedia`, `terror`). Foram adicionados 10 filmes, 10 desenhos, 10 documentários, 10 séries com 2 episódios cada e 20 canais (10 gerais e 10 esportes), com 103 assets SVG locais em `public/images/demo/` e todas as novas fontes registradas em `docs/fontes-autorizadas.md`.
+- Home separada por categoria: fileiras de filmes padrão (Populares, Mais bem avaliados, Lançamentos, Clássicos, Gratuitos), séries padrão (Séries populares e em destaque), fileira própria de Séries de animação, Desenhos, Documentários, seção **Esportes ao vivo** e canais gerais em **TV ao vivo**; API `/api/v1/home` também usa `seriesQuery('standard')` nas fileiras de séries.
+- **Continue assistindo** com regra compartilhada em `app/Services/ContinueWatchingService.php`: apenas filmes/episódios com fonte autorizada, posição > 0 e progresso abaixo de 98%/5s do fim; exclui canais, concluídos e itens sem fonte. A home exibe carrossel com progresso e “Ver tudo”; nova página `GET /continuar-assistindo` (`continue.index`) lista os itens do usuário com retomada e remoção; nova API autenticada `GET /api/v1/continue-watching` com `limit` de 1 a 50 retorna os mesmos itens em `HistoryResource`.
+- Player (`resources/views/player/show.blade.php`, `public/js/player.js`, `public/css/tvex.css`): controles próprios com play/pause, ±10s, barra de progresso, tempo, volume/mudo, tela cheia, PiP, atalhos de teclado, auto-hide, carregamento/erro, seletor de velocidade, painel de configurações com qualidade **Automático** e áudio/legendas, além do botão de transmissão para TV via Chromecast/Google Cast (`CC1AD845`) e fallback para AirPlay/Remote Playback com modal de orientações. Canal ao vivo não exibe progresso/seek/skip; salvamento de histórico continua com um único `fetch(saveUrl)`.
+- Testes atualizados/adicionados em `CatalogTest`, `MediaAndPlayerTest` e `ApiUserTest`; suíte completa com **96 testes, 1302 asserções**, todos passando. `node --check public/js/player.js`, `php artisan view:cache`, `php artisan route:cache` e limpezas sem erros. Sem migration nova nesta etapa.
+- Pendência externa: validar visualmente em navegador real/dispositivo físico os novos controles do player, o Cast/AirPlay (depende de HTTPS/rede local e dispositivo compatível) e o APK Android TV.
 
 ## Observações de conformidade
 

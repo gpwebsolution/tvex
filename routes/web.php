@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\DeviceAuthController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ContinueWatchingController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\HomeController;
@@ -53,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/minha-lista', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/minha-lista', [FavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/minha-lista/{favorite}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
+    Route::get('/continuar-assistindo', [ContinueWatchingController::class, 'index'])->name('continue.index');
     Route::get('/historico', [HistoryController::class, 'index'])->name('history.index');
     Route::post('/historico', [HistoryController::class, 'update'])->name('history.update');
     Route::delete('/historico', [HistoryController::class, 'destroyAll'])->name('history.destroy-all');

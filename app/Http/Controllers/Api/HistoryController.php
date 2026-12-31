@@ -7,6 +7,7 @@ use App\Models\Channel;
 use App\Models\Episode;
 use App\Models\Movie;
 use App\Services\ApiCatalogService;
+use App\Services\ContinueWatchingService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -34,6 +35,14 @@ class HistoryController extends Controller
             ->paginate($perPage);
 
         return HistoryResource::collection($histories)->response();
+    }
+
+    public function continueWatching(Request $request, ContinueWatchingService $continueWatching)
+    {
+        $limit = (int) ($request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:50']])['limit'] ?? 20);
+        $histories = $continueWatching->histories($request->user(), $limit);
+
+        return ApiResponse::data(HistoryResource::collection($histories)->resolve($request));
     }
 
     public function store(Request $request)

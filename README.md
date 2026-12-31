@@ -41,11 +41,7 @@ php artisan storage:link
 php artisan serve
 ```
 
-O `migrate --seed` também cadastra o catálogo de demonstração (`DemoCatalogSeeder`) com 28 filmes, 6 séries (18 episódios) e 4 canais, todos de fontes abertas ou autorizadas: curtas da Blender Foundation em Creative Commons (Big Buck Bunny, Sintel, Tears of Steel, Elephants Dream, Spring, Cosmos Laundromat e a série Caminandes), clássicos em domínio público (The Plow That Broke the Plains, Nosferatu, Night of the Living Dead, The General, Sherlock Jr., A Trip to the Moon, The Cabinet of Dr. Caligari, The Phantom of the Opera, The Kid, The Lost World, The Hunchback of Notre Dame, The Golem, Safety Last!, Steamboat Bill, Jr., Plan 9 from Outer Space, Carnival of Souls, His Girl Friday e The Little Shop of Horrors), animações e documentários históricos (Superman: The Mad Scientist, Duck and Cover, The Battle of San Pietro e A Trip Down Market Street Before the Fire), as séries Curtas Blender, Caminandes, Clássicos do Cinema Mudo, Comédias do Cinema Mudo, Suspense e Terror Clássico e Ficção Científica Clássica, os canais Canal Demo, DW News, DW Español e NASA+, além do banner da home. Capas, fundos e logos ficam em `public/images/demo/` (imagens das obras/Commons, CC BY, CC0 e domínio público, e ícones ilustrativos dos canais). Para aplicar apenas o catálogo em um banco já migrado:
-
-```bash
-php artisan db:seed --class=DemoCatalogSeeder
-```
+O `migrate --seed` também cadastra o catálogo de demonstração (`DemoCatalogSeeder`) com **58 filmes** (30 filmes padrão, 14 desenhos e 14 documentários), **16 séries** (38 episódios), **24 canais** (14 gerais e 10 de esportes), **8 categorias** de conteúdo e 1 banner. O acervo reúne curtas da Blender Foundation em Creative Commons, clássicos em domínio público, animações históricas, documentários do governo dos EUA, 10 filmes de aventura/suspense/comédia/terror, 10 desenhos clássicos, 10 documentários adicionais, 10 séries temáticas e canais oficiais gratuitos como DW, France 24, NHK WORLD-JAPAN, Bloomberg TV, CNA, Pluto TV, CBS Sports Golazo Network, beIN SPORTS XTRA, Red Bull TV e PGA TOUR. Capas, fundos e logos ficam em `public/images/demo/` e as fontes estão documentadas em `docs/fontes-autorizadas.md`. Para aplicar apenas o catálogo em um banco já migrado:
 
 Acesse `http://127.0.0.1:8000`. Cadastre-se pelo site e depois promova o usuário:
 
@@ -101,16 +97,16 @@ curl http://127.0.0.1:8000/api/v1/home
 curl -H 'Authorization: Bearer tvex_...' http://127.0.0.1:8000/api/v1/auth/me
 ```
 
-Principais grupos: autenticação (`/auth/login`, `/auth/logout`, `/auth/me`, `/auth/device`), catálogo (`/home`, `/movies`, `/cartoons`, `/documentaries`, `/series`, `/seasons`, `/episodes`, `/channels`, `/genres`, `/categories`, `/search`, `/playback/...`), favoritos (`/favorites`) e histórico (`/history`). Somente conteúdo com `MediaSource` autorizada é listado/reproduzido; usuário bloqueado perde acesso. Documentação completa em [`docs/api.md`](docs/api.md).
+Principais grupos: autenticação (`/auth/login`, `/auth/logout`, `/auth/me`, `/auth/device`), catálogo (`/home`, `/movies`, `/cartoons`, `/documentaries`, `/series`, `/seasons`, `/episodes`, `/channels`, `/genres`, `/categories`, `/search`, `/playback/...`), favoritos (`/favorites`), histórico (`/history`) e continuar assistindo (`/continue-watching`). Somente conteúdo com `MediaSource` autorizada é listado/reproduzido; usuário bloqueado perde acesso. Documentação completa em [`docs/api.md`](docs/api.md).
 
 ## Funcionalidades
 
 - Autenticação: cadastro, login, logout, recuperação e troca de senha, bloqueio de usuário.
 - API JSON `/api/v1` com Bearer token próprio, login por código da TV, catálogo, reprodução com alternativas/legendas, favoritos e histórico.
-- Início com banner dinâmico e carrosséis por popularidade, nota, lançamentos, séries, desenhos, documentários, clássicos e continue assistindo, com setas de navegação exibidas apenas quando há overflow.
+- Início com banner dinâmico e carrosséis separados por categoria (filmes padrão, séries, séries de animação, desenhos, documentários, clássicos, gratuitos), continuar assistindo com progresso, TV ao vivo e seção própria de esportes, com setas exibidas apenas quando há overflow. Página dedicada `/continuar-assistindo` com retomada e remoção de itens.
 - Filmes, séries, desenhos e documentários com filtros, ordenação, paginação em português e detalhes responsivos.
 - TV ao vivo e esportes por categorias, com paginação, troca de canal e teste de transmissão.
-- Player Video.js 8 com HLS via VHS, MP4/WebM, seletor de qualidade com modo **Automático**, faixas de áudio, legendas WebVTT, fontes alternativas, retomada de posição (somente filmes/episódios) e tratamento de erros; canal ao vivo não salva progresso.
+- Player Video.js 8 com controles próprios (play/pause, ±10s, progresso, volume, tela cheia, atalhos de teclado), HLS via VHS, MP4/WebM, painel de configurações com velocidade, qualidade **Automático**, áudio, legendas WebVTT, picture-in-picture, fontes alternativas, retomada de posição (somente filmes/episódios), transmissão para Chromecast/Google Cast/AirPlay com fallback para espelhamento e tratamento de erros; canal ao vivo não salva progresso e não exibe barra de progresso.
 - Minha lista e histórico paginados (com botão para limpar todo o histórico), perfil, avatar e exclusão de conta.
 - Pesquisa global por filmes, séries, desenhos, documentários, canais e elenco/direção, com paginação independente por grupo.
 - Admin: dashboard, usuários, filmes, séries, temporadas, episódios, canais, categorias, banners, fontes, configurações e importação TMDB/TVmaze com busca por nome, resultado dos jobs e preservação de edições manuais.
@@ -133,12 +129,12 @@ Nenhum vídeo/canal toca sem uma `MediaSource` com `active = true` e `verified_a
 ## Estrutura
 
 ```text
-app/Http/Controllers/    Home, Movie, Series, Catalog, Channel, Player, Search, Favorite, History, Profile, Auth/, Admin/, Api/
+app/Http/Controllers/    Home, Movie, Series, Catalog, Channel, Player, Search, Favorite, History, ContinueWatching, Profile, Auth/, Admin/, Api/
 app/Http/Requests/       validação
 app/Http/Resources/Api/  respostas JSON da API
 app/Models/              Eloquent
 app/Policies/            autorização
-app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService, ApiCatalogService
+app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService, ApiCatalogService, ContinueWatchingService
 app/Services/Contracts/  interface comum dos provedores
 app/Jobs/                importações e testes de canais
 resources/views/         layouts, components, home, movies, series, channels, player, favorites, history, profile, admin

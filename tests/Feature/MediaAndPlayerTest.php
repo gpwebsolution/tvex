@@ -205,6 +205,90 @@ class MediaAndPlayerTest extends TestCase
         $this->assertSame(1, substr_count($script, 'fetch(saveUrl'));
     }
 
+    public function test_continue_watching_page_home_and_removal_handle_progress_and_authorization(): void
+    {
+        $user = User::create(['name' => 'Carla', 'email' => 'carla-continue@example.com', 'password' => 'segredo123']);
+        $movie = Movie::create(['title' => 'Filme Em Andamento', 'slug' => 'filme-em-andamento', 'kind' => 'standard', 'poster_url' => '/images/demo/big-buck-bunny-poster.jpg']);
+        $this->source($movie);
+        $series = Series::create(['title' => 'Série Em Andamento', 'slug' => 'serie-em-andamento', 'kind' => 'standard']);
+        $season = Season::create(['series_id' => $series->id, 'number' => 1]);
+        $episode = Episode::create(['season_id' => $season->id, 'number' => 1, 'title' => 'Episódio Inicial']);
+        $this->source($episode, ['format' => 'mp4', 'url' => 'https://example.com/ep.mp4']);
+        $completed = Movie::create(['title' => 'Filme Concluído', 'slug' => 'filme-concluido', 'kind' => 'standard']);
+        $this->source($completed);
+        $hidden = Movie::create(['title' => 'Filme Sem Fonte', 'slug' => 'filme-sem-fonte-continue', 'kind' => 'standard']);
+        $zero = Movie::create(['title' => 'Filme Não Iniciado', 'slug' => 'filme-nao-iniciado', 'kind' => 'standard']);
+        $this->source($zero);
+
+        $movieHistory = \App\Models\WatchHistory::create([
+            'user_id' => $user->id, 'watchable_type' => 'movie', 'watchable_id' => $movie->id,
+            'position' => 30, 'duration' => 120, 'watched_at' => now()->subMinutes(5),
+        ]);
+        \App\Models\WatchHistory::create([
+            'user_id' => $user->id, 'watchable_type' => 'episode', 'watchable_id' => $episode->id,
+            'position' => 20, 'duration' => 80, 'watched_at' => now(),
+        ]);
+        \App\Models\WatchHistory::create([
+            'user_id' => $user->id, 'watchable_type' => 'movie', 'watchable_id' => $completed->id,
+            'position' => 100, 'duration' => 100, 'watched_at' => now()->subMinute(),
+        ]);
+        \App\Models\WatchHistory::create([
+            'user_id' => $user->id, 'watchable_type' => 'movie', 'watchable_id' => $hidden->id,
+            'position' => 10, 'duration' => 100, 'watched_at' => now()->subMinutes(2),
+        ]);
+        \App\Models\WatchHistory::create([
+            'user_id' => $user->id, 'watchable_type' => 'movie', 'watchable_id' => $zero->id,
+            'position' => 0, 'duration' => 100, 'watched_at' => now()->subMinutes(3),
+        ]);
+
+        $this->get('/continuar-assistindo')->assertRedirect(route('login'));
+
+        $this->actingAs($user)->get('/continuar-assistindo')->assertOk()
+            ->assertSee('Filme Em Andamento')->assertSee('Série Em Andamento')->assertSee('T1 E1')
+            ->assertSee('restantes')
+            ->assertDontSee('Filme Concluído')->assertDontSee('Filme Sem Fonte')->assertDontSee('Filme Não Iniciado')
+            ->assertViewHas('items', fn ($items) => $items->count() === 2 && $items->first()['id'] === $episode->id && $items->last()['id'] === $movie->id);
+
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('Continue assistindo')
+            ->assertViewHas('continueWatching', fn ($items) => $items->count() === 2
+                && $items->pluck('title')->contains('Filme Em Andamento')
+                && $items->pluck('title')->contains('Série Em Andamento'));
+
+        $this->actingAs($user)->from('/continuar-assistindo')->delete(route('history.destroy', $movieHistory->id))
+            ->assertRedirect('/continuar-assistindo');
+        $this->assertDatabaseMissing('watch_histories', ['id' => $movieHistory->id]);
+        $this->actingAs($user)->get('/continuar-assistindo')->assertOk()
+            ->assertDontSee('Filme Em Andamento')->assertSee('Série Em Andamento');
+    }
+
+    public function test_player_view_css_and_script_expose_custom_controls_and_cast(): void
+    {
+        $movie = Movie::create(['title' => 'Filme Player Novo', 'slug' => 'filme-player-novo', 'kind' => 'standard']);
+        $this->source($movie);
+
+        $this->get('/assistir/filme/filme-player-novo')->assertOk()
+            ->assertSee('tvex-player-shell', false)
+            ->assertSee('tvex-player-ui', false)
+            ->assertSee('tvex-settings-panel', false)
+            ->assertSee('tvexCastHelp', false)
+            ->assertSee('data-cast-trigger', false)
+            ->assertSee('x-webkit-airplay="allow"', false)
+            ->assertSee('tvex-play-center', false)
+            ->assertSee('tvex-seek', false)
+            ->assertSee('tvex-subtitles', false);
+
+        $script = file_get_contents(public_path('js/player.js'));
+        foreach (['controls: false', 'CastContext', 'CC1AD845', 'webkitShowPlaybackTargetPicker', 'requestPictureInPicture', 'ArrowRight', 'tvex-settings-toggle', 'tvex-cast-badge'] as $needle) {
+            $this->assertStringContainsString($needle, $script);
+        }
+
+        $css = file_get_contents(public_path('css/tvex.css'));
+        foreach (['.tvex-player-shell', '.tvex-player-ui', '.tvex-player-shell.is-idle .tvex-player-ui', '.tvex-settings-panel', '.tvex-cast-badge', '.tvex-seek::-webkit-slider-thumb'] as $needle) {
+            $this->assertStringContainsString($needle, $css);
+        }
+    }
+
     public function test_home_continue_watching_hides_items_without_authorized_source(): void
     {
         $user = User::create(['name' => 'Bia', 'email' => 'bia@example.com', 'password' => 'segredo123']);

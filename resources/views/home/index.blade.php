@@ -29,20 +29,28 @@
   @empty
     <div class="tv-section"><x-empty message="O catálogo ainda está vazio. Cadastre filmes, séries e canais no painel admin ou importe pelos serviços autorizados." /></div>
   @endforelse
+  @if($sportsChannels->isNotEmpty())
+    <section class="tv-section">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h2 class="tv-section-title">Esportes ao vivo</h2>
+        <a href="{{ route('sports.index') }}">Ver todos</a>
+      </div>
+      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+        @foreach($sportsChannels as $channel)
+          <div class="col"><x-card :item="$channel" /></div>
+        @endforeach
+      </div>
+    </section>
+  @endif
   @if($channels->isNotEmpty())
     <section class="tv-section">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <h2 class="tv-section-title">TV ao vivo</h2>
         <a href="{{ route('channels.index') }}">Ver todos</a>
       </div>
-      <div class="row g-3">
+      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
         @foreach($channels as $channel)
-          <div class="col-6 col-md-4 col-lg-3">
-            <a class="card p-3 h-100 text-white" href="{{ route('channels.show', $channel) }}">
-              <strong>{{ $channel->name }}</strong>
-              <span class="tv-meta mt-1">{{ $channel->category?->name }} · {{ $channel->status === 'online' ? 'Online' : 'Verificando' }}</span>
-            </a>
-          </div>
+          <div class="col"><x-card :item="$channel" /></div>
         @endforeach
       </div>
     </section>

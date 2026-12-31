@@ -109,3 +109,22 @@ Registro por etapa: problema, causa, arquivos alterados, teste e como desfazer.
 **Teste:** `php artisan test` — 92 testes, 1099 asserções, todos passando; `php artisan route:cache`, `php artisan view:cache`, `php artisan route:clear` e `php artisan view:clear` sem erros.
 
 **Como desfazer:** reverter o commit da Etapa 5; não há migration nesta etapa.
+
+## Etapa 6 — catálogo ampliado, continuar assistindo e player avançado
+
+**Problema:** o catálogo tinha 28 filmes, 6 séries e 4 canais; faltavam itens em cada categoria e separação mais clara de esportes/séries de animação. O “continue assistindo” era apenas uma fileira na home, sem página dedicada nem API. O player usava os controles nativos do Video.js, não tinha configurações de velocidade/PiP/atalhos nem transmissão para TV.
+
+**Causa:** o seeder não cobria a quantidade solicitada de itens por categoria; `HistoryController`/HomeController calculavam os itens em andamento localmente e sem endpoint próprio; o player era inicializado com `controls: true` e não possuía SDK/fallback de Cast.
+
+**Solução:**
+- `DemoCatalogSeeder` ampliado para 58 filmes (30 `standard`, 14 `cartoon`, 14 `documentary`), 16 séries (38 episódios), 24 canais (14 gerais e 10 esportes) e 8 categorias, com 10 novos filmes, 10 desenhos, 10 documentários, 10 séries e 20 canais; assets SVG locais e fichas novas em `docs/fontes-autorizadas.md`.
+- Home e API com fileiras filtradas por `kind`: filmes padrão nas fileiras gerais, séries padrão em séries, fileira “Séries de animação”, seção “Esportes ao vivo” e canais gerais separados; `ApiCatalogService::seriesQuery(?string $kind)` passou a aceitar filtro.
+- Novo `ContinueWatchingService` centraliza a regra de itens em andamento (fonte autorizada, posição > 0, não concluído, sem canais). Nova página web `/continuar-assistindo`, nova rota API `GET /api/v1/continue-watching` e home usando o serviço.
+- Player reescrito em `resources/views/player/show.blade.php`, `public/js/player.js` e `public/css/tvex.css`: controles próprios, play/pause, ±10s, progresso/buffer, volume, tempo, tela cheia, PiP, painel de configurações (velocidade, qualidade Automático, áudio, legendas), atalhos de teclado, auto-hide, carregamento/erro, cast com carregamento dinâmico do Google Cast (`CC1AD845`) e fallback AirPlay/Remote Playback + modal de ajuda. Live não mostra seek/skip e continua sem salvar progresso.
+- Testes atualizados em `tests/Feature/CatalogTest.php`, `tests/Feature/MediaAndPlayerTest.php` e `tests/Feature/ApiUserTest.php`.
+
+**Arquivos alterados:** `database/seeders/DemoCatalogSeeder.php`, `app/Http/Controllers/HomeController.php`, `app/Http/Controllers/ContinueWatchingController.php` (novo), `app/Services/ContinueWatchingService.php` (novo), `app/Http/Controllers/Api/HistoryController.php`, `app/Http/Controllers/Api/CatalogController.php`, `app/Services/ApiCatalogService.php`, `routes/web.php`, `routes/api.php`, `resources/views/home/index.blade.php`, `resources/views/home/_continue.blade.php`, `resources/views/continue/index.blade.php` (novo), `resources/views/layouts/app.blade.php`, `resources/views/player/show.blade.php`, `public/js/player.js`, `public/css/tvex.css`, `public/images/demo/*.svg` (novos), `tests/Feature/{CatalogTest,MediaAndPlayerTest,ApiUserTest}.php`, `docs/fontes-autorizadas.md`, `README.md`, `docs/PROGRESSO.md`, `docs/CHANGELOG.md`, `docs/api.md`, `CLAUDE.md`.
+
+**Teste:** `php artisan test` — 96 testes, 1302 asserções, todos passando; `node --check public/js/player.js`; `php artisan view:cache`, `php artisan route:cache`, limpezas e seeder em SQLite temporário sem erros. Não há migration nesta etapa.
+
+**Como desfazer:** reverter o commit da Etapa 6; nenhuma migration precisa ser desfeita. Os assets SVG novos e views/controllers novos deixam de ser referenciados ao restaurar o seeder/rotas. O cast depende de HTTPS ou localhost e de dispositivo compatível na mesma rede.

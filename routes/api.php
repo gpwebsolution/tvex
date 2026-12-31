@@ -18,6 +18,7 @@ Route::prefix('v1')->name('api.')->group(function () {
             Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
             Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
 
+            Route::get('/continue-watching', [HistoryController::class, 'continueWatching'])->name('continue-watching');
             Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
             Route::post('/favorites', [FavoriteController::class, 'store'])->name('favorites.store');
             Route::delete('/favorites/{favorite}', [FavoriteController::class, 'destroy'])->whereNumber('favorite')->name('favorites.destroy');

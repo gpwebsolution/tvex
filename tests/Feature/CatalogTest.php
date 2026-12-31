@@ -1,7 +1,7 @@
 <?php
 namespace Tests\Feature;
 
-use App\Models\{Banner, Channel, ChannelCategory, Episode, Genre, Movie, Season, Series};
+use App\Models\{Banner, Category, Channel, ChannelCategory, Episode, Genre, Movie, Season, Series};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,11 +56,19 @@ class CatalogTest extends TestCase
         $this->seed(\Database\Seeders\DemoCatalogSeeder::class);
         $this->seed(\Database\Seeders\DemoCatalogSeeder::class);
 
-        $this->assertDatabaseCount('movies', 28);
-        $this->assertDatabaseCount('series', 6);
-        $this->assertDatabaseCount('episodes', 18);
-        $this->assertDatabaseCount('channels', 4);
+        $this->assertDatabaseCount('movies', 58);
+        $this->assertDatabaseCount('series', 16);
+        $this->assertDatabaseCount('episodes', 38);
+        $this->assertDatabaseCount('channels', 24);
+        $this->assertDatabaseCount('categories', 8);
         $this->assertDatabaseCount('banners', 1);
+        $this->assertSame(30, Movie::where('kind', 'standard')->count());
+        $this->assertSame(14, Movie::where('kind', 'cartoon')->count());
+        $this->assertSame(14, Movie::where('kind', 'documentary')->count());
+        $this->assertSame(15, Series::where('kind', 'standard')->count());
+        $this->assertSame(1, Series::where('kind', 'cartoon')->count());
+        $this->assertSame(10, Channel::whereHas('category', fn ($q) => $q->where('slug', 'esportes'))->count());
+        $this->assertSame(14, Channel::whereDoesntHave('category', fn ($q) => $q->where('slug', 'esportes'))->count());
 
         $movie = Movie::where('slug', 'big-buck-bunny')->firstOrFail();
         $this->assertTrue($movie->playableSources()->exists());
@@ -72,10 +80,11 @@ class CatalogTest extends TestCase
         }
         $this->get('/assistir/filme/big-buck-bunny')->assertOk();
         $this->get('/desenhos')->assertOk()->assertSee('Elephants Dream')->assertSee('Spring')->assertSee('Cosmos Laundromat');
-        $this->get('/documentarios')->assertOk()->assertSee('The Plow That Broke the Plains')->assertSee('Duck and Cover');
+        $this->get('/documentarios')->assertOk()->assertSee('The Battle of San Pietro')->assertSee('Duck and Cover')->assertSee('filmes_page=2', false);
+        $this->get('/documentarios?filmes_page=2')->assertOk()->assertSee('The Plow That Broke the Plains');
         $this->get('/filmes/the-plow-that-broke-the-plains')->assertOk()->assertSee('Pare Lorentz')->assertSee('Assistir');
         $this->get('/filmes?sort=oldest')->assertOk()->assertSee('Nosferatu')->assertSee('The Golem');
-        $this->get('/filmes?sort=oldest&page=2')->assertOk()->assertSee('Night of the Living Dead');
+        $this->get('/filmes?sort=oldest&page=3')->assertOk()->assertSee('Night of the Living Dead');
         $this->get('/filmes/nosferatu-1922')->assertOk()->assertSee('F. W. Murnau')->assertSee('Assistir');
         $this->get('/filmes/the-general-1926')->assertOk()->assertSee('Buster Keaton')->assertSee('Assistir');
         $this->get('/filmes/the-cabinet-of-dr-caligari')->assertOk()->assertSee('Robert Wiene')->assertSee('Assistir');
@@ -96,7 +105,46 @@ class CatalogTest extends TestCase
         $this->get('/series/comedias-do-cinema-mudo')->assertOk()->assertSee('Comédias do Cinema Mudo')->assertSee('The Kid')->assertSee('Safety Last!')->assertSee('Steamboat Bill, Jr.');
         $this->get('/series/suspense-e-terror-classico')->assertOk()->assertSee('The Golem')->assertSee('The Hunchback of Notre Dame')->assertSee('Carnival of Souls');
         $this->get('/series/ficcao-cientifica-classica')->assertOk()->assertSee('The Lost World')->assertSee('Plan 9 from Outer Space');
-        $this->get('/tv-ao-vivo')->assertOk()->assertSee('Canal Demo')->assertSee('DW News')->assertSee('NASA+');
+        $this->get('/tv-ao-vivo')->assertOk()->assertSee('Canal Demo')->assertSee('DW News')->assertSee('NASA+')->assertSee('DW Deutsch')->assertSee('page=2', false);
+        $this->get('/tv-ao-vivo?page=2')->assertOk()->assertSee('Pluto TV Kids')->assertSee('Swerve Sports');
+        $this->get('/esportes')->assertOk()->assertSee('CBS Sports Golazo Network')->assertSee('beIN SPORTS XTRA')->assertSee('Swerve Sports');
+        $this->get('/filmes/the-great-train-robbery-1903')->assertOk()->assertSee('The Great Train Robbery')->assertSee('Assistir');
+        $this->get('/filmes/steamboat-willie-1928')->assertOk()->assertSee('Steamboat Willie')->assertSee('Assistir');
+        $this->get('/filmes/30-minutes-to-mars')->assertOk()->assertSee('30 Minutes to Mars')->assertSee('Assistir');
+        $this->get('/series/aventuras-de-outros-tempos')->assertOk()->assertSee('Aventuras de Outros Tempos');
+        $this->get('/filmes?genre='.\App\Models\Genre::where('slug', 'terror')->value('id'))->assertOk()->assertSee('House on Haunted Hill');
+    }
+
+    public function test_home_separates_content_kinds_and_sports_channels(): void
+    {
+        $standard = Movie::create(['title' => 'Filme Padrão', 'slug' => 'filme-padrao', 'kind' => 'standard', 'rating' => 9]);
+        $cartoon = Movie::create(['title' => 'Desenho Home', 'slug' => 'desenho-home', 'kind' => 'cartoon', 'rating' => 9]);
+        $documentary = Movie::create(['title' => 'Doc Home', 'slug' => 'doc-home', 'kind' => 'documentary', 'rating' => 9]);
+        $standardSeries = Series::create(['title' => 'Série Padrão', 'slug' => 'serie-padrao-home', 'kind' => 'standard', 'rating' => 9]);
+        $cartoonSeries = Series::create(['title' => 'Série Animada', 'slug' => 'serie-animada-home', 'kind' => 'cartoon', 'rating' => 9]);
+        $tv = ChannelCategory::create(['name' => 'Notícias', 'slug' => 'noticias']);
+        $sports = ChannelCategory::create(['name' => 'Esportes', 'slug' => 'esportes']);
+        $news = Channel::create(['channel_category_id' => $tv->id, 'name' => 'Canal Notícia', 'slug' => 'canal-noticia', 'active' => true]);
+        $sport = Channel::create(['channel_category_id' => $sports->id, 'name' => 'Canal Esporte', 'slug' => 'canal-esporte', 'active' => true]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Esportes ao vivo')
+            ->assertSee($standard->title)->assertSee($cartoon->title)->assertSee($documentary->title)
+            ->assertSee($standardSeries->title)->assertSee($cartoonSeries->title)
+            ->assertViewHas('sections', function ($sections) use ($standard, $cartoon, $documentary, $standardSeries, $cartoonSeries) {
+                return $sections['Populares']->pluck('id')->contains($standard->id)
+                    && ! $sections['Populares']->pluck('id')->contains($cartoon->id)
+                    && ! $sections['Populares']->pluck('id')->contains($documentary->id)
+                    && $sections['Desenhos']->pluck('id')->contains($cartoon->id)
+                    && ! $sections['Desenhos']->pluck('id')->contains($standard->id)
+                    && $sections['Documentários']->pluck('id')->contains($documentary->id)
+                    && $sections['Séries populares']->pluck('id')->contains($standardSeries->id)
+                    && ! $sections['Séries populares']->pluck('id')->contains($cartoonSeries->id)
+                    && $sections['Séries de animação']->pluck('id')->contains($cartoonSeries->id)
+                    && ! $sections['Séries de animação']->pluck('id')->contains($standardSeries->id);
+            })
+            ->assertViewHas('channels', fn ($channels) => $channels->pluck('id')->contains($news->id) && ! $channels->pluck('id')->contains($sport->id))
+            ->assertViewHas('sportsChannels', fn ($channels) => $channels->pluck('id')->contains($sport->id) && ! $channels->pluck('id')->contains($news->id));
     }
 
     public function test_catalog_pagination_is_localized_and_responsive(): void

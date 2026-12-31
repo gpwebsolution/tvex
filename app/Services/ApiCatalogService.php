@@ -22,11 +22,17 @@ class ApiCatalogService
         return $query;
     }
 
-    public function seriesQuery(): Builder
+    public function seriesQuery(?string $kind = null): Builder
     {
-        return Series::query()
+        $query = Series::query()
             ->whereHas('seasons.episodes.sources', fn (Builder $q) => $q->authorized())
             ->with(['genres', 'category']);
+
+        if ($kind !== null) {
+            $query->where('kind', $kind);
+        }
+
+        return $query;
     }
 
     public function channelQuery(): Builder

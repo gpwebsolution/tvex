@@ -106,6 +106,44 @@ class ApiUserTest extends TestCase
         $this->assertDatabaseCount('watch_histories', 0);
     }
 
+    public function test_continue_watching_endpoint_requires_auth_and_returns_only_in_progress_playable_items(): void
+    {
+        $this->getJson('/api/v1/continue-watching')->assertStatus(401);
+
+        $user = User::create(['name' => 'Ana', 'email' => 'ana-continue@example.com', 'password' => 'segredo123']);
+        [$movie, $series, $episode, $channel] = $this->playableContent();
+        $completed = Movie::create(['title' => 'Filme Terminado API', 'slug' => 'filme-terminado-api', 'kind' => 'standard']);
+        $this->source($completed);
+        $hidden = Movie::create(['title' => 'Filme Oculto API', 'slug' => 'filme-oculto-api', 'kind' => 'standard']);
+        $token = $this->token($user);
+
+        $user->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $movie->id, 'position' => 30, 'duration' => 120, 'watched_at' => now()->subMinute()]);
+        $user->histories()->create(['watchable_type' => 'episode', 'watchable_id' => $episode->id, 'position' => 20, 'duration' => 80, 'watched_at' => now()]);
+        $user->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $completed->id, 'position' => 100, 'duration' => 100, 'watched_at' => now()->subMinutes(2)]);
+        $user->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $hidden->id, 'position' => 10, 'duration' => 100, 'watched_at' => now()->subMinutes(3)]);
+        $user->histories()->create(['watchable_type' => 'channel', 'watchable_id' => $channel->id, 'position' => 0, 'duration' => 0, 'watched_at' => now()->subMinutes(4)]);
+
+        $this->withToken($token)->getJson('/api/v1/continue-watching')->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.type', 'episode')
+            ->assertJsonPath('data.0.item.id', $episode->id)
+            ->assertJsonPath('data.0.progress', 25)
+            ->assertJsonPath('data.1.type', 'movie')
+            ->assertJsonPath('data.1.item.id', $movie->id)
+            ->assertJsonPath('data.1.progress', 25);
+
+        $this->withToken($token)->getJson('/api/v1/continue-watching?limit=1')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.item.id', $episode->id);
+
+        $this->withToken($token)->getJson('/api/v1/continue-watching?limit=0')->assertStatus(422);
+
+        $movie->sources()->update(['active' => false]);
+        $this->withToken($token)->getJson('/api/v1/continue-watching')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.item.id', $episode->id);
+    }
+
     public function test_history_and_favorites_hide_items_that_lost_authorized_source(): void
     {
         $user = User::create(['name' => 'Ana', 'email' => 'ana-hide@example.com', 'password' => 'segredo123']);

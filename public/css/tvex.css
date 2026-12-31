@@ -100,3 +100,92 @@ footer.tv-footer{border-top:1px solid var(--tv-line);color:var(--tv-muted);font-
   .tv-card h3{font-size:.8rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.tvex-player-shell{position:relative;background:#000;border:1px solid var(--tv-line);border-radius:14px;overflow:hidden;max-width:100%;isolation:isolate}
+.tvex-player-shell .video-js{width:100%;max-width:100%;background:#000;font-family:inherit}
+.tvex-player-shell .video-js video{width:100%;height:100%;max-width:100%;object-fit:contain;background:#000}
+.tvex-player-shell .video-js .vjs-control-bar,.tvex-player-shell .video-js .vjs-big-play-button,.tvex-player-shell .video-js .vjs-loading-spinner,.tvex-player-shell .video-js .vjs-error-display,.tvex-player-shell .video-js .vjs-poster{display:none!important}
+.tvex-player-shell .video-js .vjs-text-track-display{pointer-events:none}
+.tvex-player-ui{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;opacity:1;transition:opacity .22s ease;background:linear-gradient(to bottom,rgba(0,0,0,.72),transparent 24%,transparent 62%,rgba(0,0,0,.86))}
+.tvex-player-shell.is-idle{cursor:none}
+.tvex-player-shell.is-idle .tvex-player-ui{opacity:0}
+.tvex-player-shell.is-idle .tvex-player-ui *{pointer-events:none!important}
+.tvex-player-ui button,.tvex-player-ui a,.tvex-player-ui input,.tvex-player-ui select,.tvex-player-ui .tvex-settings-panel{pointer-events:auto}
+.tvex-player-top{display:flex;align-items:center;gap:.65rem;padding:.8rem 1rem}
+.tvex-player-heading{min-width:0;display:flex;flex-direction:column;line-height:1.2;flex:1 1 auto}
+.tvex-player-heading strong{font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvex-player-heading span{font-size:.78rem;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvex-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:38px;height:38px;padding:0 .5rem;border:0;border-radius:999px;background:rgba(17,24,39,.55);color:#fff;line-height:1;backdrop-filter:blur(4px);transition:background .18s,transform .18s}
+.tvex-icon-btn:hover{background:rgba(37,99,235,.85);color:#fff;transform:scale(1.05)}
+.tvex-icon-btn svg{width:1.15rem;height:1.15rem;display:block}
+.tvex-icon-play,.tvex-icon-pause,.tvex-icon-volume,.tvex-icon-muted,.tvex-icon-expand,.tvex-icon-compress{display:inline-flex;align-items:center;justify-content:center}
+.tvex-cast-btn{width:auto;padding-inline:.75rem;border:1px solid rgba(255,255,255,.14);font-size:.78rem}
+.tvex-cast-btn .tvex-cast-label{font-weight:600;white-space:nowrap}
+.tvex-player-shell.is-casting .tvex-cast-btn{background:rgba(56,189,248,.24);border-color:rgba(56,189,248,.55);color:#e0f2fe}
+.tvex-player-center{display:flex;align-items:center;justify-content:center;gap:clamp(1.4rem,5vw,3.25rem);flex:1 1 auto}
+.tvex-center-play{width:74px;height:74px;border:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(37,99,235,.94);color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:transform .18s,background .18s}
+.tvex-center-play:hover{background:var(--tv-violet);transform:scale(1.06);color:#fff}
+.tvex-center-play svg{width:32px;height:32px}
+.tvex-skip-btn{display:inline-flex;align-items:center;justify-content:center;gap:.15rem;width:54px;height:54px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(17,24,39,.55);color:#fff;font-size:.72rem;font-weight:700;backdrop-filter:blur(4px);position:relative}
+.tvex-skip-btn:hover{background:rgba(37,99,235,.8);color:#fff}
+.tvex-skip-btn svg{width:24px;height:24px;position:absolute;opacity:.55}
+.tvex-skip-btn span{position:relative;z-index:1;font-size:.68rem;transform:translateY(1px)}
+.tvex-player-bottom{padding:.25rem 1rem .85rem;display:flex;flex-direction:column;gap:.4rem}
+.tvex-progress-wrap{width:100%;padding:.5rem 0 .15rem}
+.tvex-seek{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:999px;background:#374151;outline:none;cursor:pointer;margin:0}
+.tvex-seek::-webkit-slider-runnable-track{height:4px;background:transparent}
+.tvex-seek::-moz-range-track{height:4px;background:transparent}
+.tvex-seek::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:var(--tv-sky);border:2px solid #fff;box-shadow:0 0 0 3px rgba(56,189,248,.25);margin-top:-5px}
+.tvex-seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--tv-sky);border:2px solid #fff;box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+.tvex-player-controls{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.tvex-controls-left,.tvex-controls-right{display:flex;align-items:center;gap:.35rem;min-width:0}
+.tvex-controls-right{justify-content:flex-end}
+.tvex-volume{display:flex;align-items:center;gap:.1rem}
+.tvex-volume-range{-webkit-appearance:none;appearance:none;width:74px;height:4px;border-radius:999px;background:rgba(255,255,255,.32);accent-color:var(--tv-sky);cursor:pointer;margin:0}
+.tvex-volume-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#fff}
+.tvex-time{font-size:.78rem;color:#e5e7eb;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:.35rem}
+.tvex-live{display:inline-flex;align-items:center;gap:.4rem;font-size:.75rem;font-weight:800;letter-spacing:.04em;color:#fecaca;margin-left:.35rem}
+.tvex-live-dot{width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.25);animation:tvexpulse 1.5s infinite}
+.tvex-settings-panel{position:absolute;right:1rem;bottom:4.3rem;z-index:8;width:310px;max-width:calc(100% - 2rem);max-height:calc(100% - 5.5rem);overflow:auto;padding:.85rem;border:1px solid #2b3448;border-radius:12px;background:rgba(15,22,38,.98);box-shadow:0 18px 55px rgba(0,0,0,.55);backdrop-filter:blur(12px)}
+.tvex-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.55rem}
+.tvex-settings-head strong{font-size:.95rem}
+.tvex-settings-head .tvex-icon-btn{min-width:32px;height:32px;background:rgba(255,255,255,.06)}
+.tvex-settings-group{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.7rem}
+.tvex-settings-group label{font-size:.76rem;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:.04em}
+.tvex-settings-group .form-select{font-size:.85rem;min-height:34px}
+.tvex-settings-actions{display:flex;flex-direction:column;gap:.4rem;border-top:1px solid var(--tv-line);padding-top:.7rem}
+.tvex-settings-action{display:flex;align-items:center;gap:.5rem;width:100%;padding:.5rem .6rem;border:1px solid var(--tv-line);border-radius:8px;background:rgba(17,24,39,.75);color:#e5e7eb;font-size:.85rem;text-align:left}
+.tvex-settings-action:hover{border-color:var(--tv-sky);color:#fff}
+.tvex-settings-action svg{width:1rem;height:1rem;flex:0 0 auto}
+.tvex-player-loading{position:absolute;left:50%;top:50%;z-index:7;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-radius:999px;background:rgba(8,11,20,.78);color:#fff;font-size:.82rem}
+.tvex-cast-badge{position:absolute;top:.85rem;left:50%;z-index:7;transform:translateX(-50%);display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .65rem;border-radius:999px;background:rgba(37,99,235,.92);color:#fff;font-size:.76rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap}
+.tvex-cast-badge svg{width:1rem;height:1rem}
+.tvex-player-shell:fullscreen,.tvex-player-shell:-webkit-full-screen{width:100vw;height:100vh;border:0;border-radius:0;background:#000}
+.tvex-player-shell:fullscreen .video-js,.tvex-player-shell:-webkit-full-screen .video-js{height:100%;padding-top:0!important}
+.tvex-player-shell:fullscreen .tvex-player-ui,.tvex-player-shell:-webkit-full-screen .tvex-player-ui{inset:0}
+@keyframes tvexpulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(max-width:767.98px){
+  .tvex-player-top{padding:.55rem .65rem;gap:.45rem}
+  .tvex-player-bottom{padding:.15rem .65rem .6rem}
+  .tvex-icon-btn{min-width:34px;height:34px;padding:0 .4rem}
+  .tvex-icon-btn svg{width:1.05rem;height:1.05rem}
+  .tvex-cast-btn .tvex-cast-label{display:none}
+  .tvex-cast-btn{padding-inline:.4rem}
+  .tvex-hide-sm{display:none!important}
+  .tvex-volume-range{display:none}
+  .tvex-center-play{width:58px;height:58px}
+  .tvex-center-play svg{width:26px;height:26px}
+  .tvex-skip-btn{width:44px;height:44px}
+  .tvex-skip-btn svg{width:20px;height:20px}
+  .tvex-time{font-size:.72rem;margin-left:.15rem}
+  .tvex-settings-panel{right:.5rem;bottom:3.6rem;width:280px;max-width:calc(100% - 1rem)}
+  .tvex-player-heading strong{font-size:.86rem}
+  .tvex-player-heading span{font-size:.72rem}
+  .tvex-controls-left,.tvex-controls-right{gap:.2rem}
+}
+@media(max-width:420px){
+  .tvex-time{display:none}
+  .tvex-player-center{gap:1.15rem}
+  .tvex-player-top .tvex-cast-btn{display:none}
+  .tvex-live{font-size:.68rem}
+}
