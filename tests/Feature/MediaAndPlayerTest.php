@@ -1,0 +1,176 @@
+<?php
+namespace Tests\Feature;
+
+use App\Models\{Channel, ChannelCategory, Episode, MediaSource, Movie, Season, Series, User};
+use App\Services\MediaSourceService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class MediaAndPlayerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function source($playable, array $overrides = []): MediaSource
+    {
+        return $playable->sources()->create(array_merge([
+            'url' => 'https://example.com/video.m3u8', 'format' => 'hls', 'license' => 'CC BY',
+            'rights_holder' => 'TVEX', 'license_type' => 'creative_commons', 'rights_url' => 'https://example.com/licenca',
+            'territories' => 'mundo', 'active' => true, 'verified_at' => now(),
+        ], $overrides));
+    }
+
+    public function test_only_active_verified_source_plays(): void
+    {
+        $movie = Movie::create(['title' => 'Sem Fonte', 'slug' => 'sem-fonte', 'kind' => 'standard']);
+        $this->get('/assistir/filme/sem-fonte')->assertNotFound();
+        $this->source($movie, ['verified_at' => null]);
+        $this->get('/assistir/filme/sem-fonte')->assertNotFound();
+        $this->source($movie, ['active' => false]);
+        $this->get('/assistir/filme/sem-fonte')->assertNotFound();
+        $this->source($movie);
+        $this->get('/filmes/sem-fonte')->assertOk()->assertSee('Assistir');
+        $this->get('/assistir/filme/sem-fonte')->assertOk()->assertSee('video-js');
+    }
+
+    public function test_incomplete_or_expired_authorization_does_not_play(): void
+    {
+        $movie = Movie::create(['title' => 'Fonte Vencida', 'slug' => 'fonte-vencida', 'kind' => 'standard']);
+        $this->source($movie, ['valid_until' => now()->subDay()]);
+        $this->get('/assistir/filme/fonte-vencida')->assertNotFound();
+        $movie2 = Movie::create(['title' => 'Ficha Incompleta', 'slug' => 'ficha-incompleta', 'kind' => 'standard']);
+        $this->source($movie2, ['rights_holder' => null]);
+        $this->get('/assistir/filme/ficha-incompleta')->assertNotFound();
+        $movie3 = Movie::create(['title' => 'Ficha Completa', 'slug' => 'ficha-completa', 'kind' => 'standard']);
+        $source = $this->source($movie3, ['valid_until' => now()->addMonth()]);
+        $this->assertTrue($source->hasCompleteAuthorization());
+        $this->get('/assistir/filme/ficha-completa')->assertOk();
+    }
+
+    public function test_progress_saved_per_user_and_resumed(): void
+    {
+        $user = User::create(['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'segredo123']);
+        $movie = Movie::create(['title' => 'Filme', 'slug' => 'filme', 'kind' => 'standard']);
+        $this->source($movie);
+        $this->postJson('/historico', ['type' => 'movie', 'id' => $movie->id, 'position' => 42, 'duration' => 100])
+            ->assertUnauthorized();
+        $this->actingAs($user)->postJson('/historico', ['type' => 'movie', 'id' => $movie->id, 'position' => 42, 'duration' => 100])->assertOk();
+        $this->assertDatabaseHas('watch_histories', ['user_id' => $user->id, 'watchable_type' => 'movie', 'watchable_id' => $movie->id, 'position' => 42]);
+        $this->actingAs($user)->get('/assistir/filme/filme')->assertOk()->assertSee('data-resume="42"', false);
+        $this->actingAs($user)->get('/historico')->assertOk()->assertSee('Filme');
+    }
+
+    public function test_episode_player_and_channel_player(): void
+    {
+        $series = Series::create(['title' => 'S', 'slug' => 's', 'kind' => 'standard']);
+        $season = Season::create(['series_id' => $series->id, 'number' => 1]);
+        $episode = Episode::create(['season_id' => $season->id, 'number' => 1, 'title' => 'E1']);
+        $this->source($episode, ['format' => 'mp4', 'url' => 'https://example.com/v.mp4']);
+        $episode2 = Episode::create(['season_id' => $season->id, 'number' => 2, 'title' => 'E2 sem fonte']);
+        $episode3 = Episode::create(['season_id' => $season->id, 'number' => 3, 'title' => 'E3']);
+        $this->source($episode3, ['format' => 'mp4', 'url' => 'https://example.com/v3.mp4']);
+        $this->get('/series/s')->assertOk()->assertSee('Assistir');
+        $this->get('/filmes')->assertOk();
+        $this->get('/assistir/episodio/'.$episode->id)->assertOk()->assertSee('Episódio 1')->assertSee(route('player.episode', $episode3), false);
+        $category = ChannelCategory::create(['name' => 'TV', 'slug' => 'tv']);
+        $channel = Channel::create(['channel_category_id' => $category->id, 'name' => 'Canal', 'slug' => 'canal', 'active' => true]);
+        $this->get('/assistir/canal/canal')->assertNotFound();
+        $this->source($channel);
+        $this->get('/assistir/canal/canal')->assertOk()->assertSee('Canal');
+    }
+
+    public function test_episode_navigation_follows_season_number_not_creation_order(): void
+    {
+        $series = Series::create(['title' => 'Ordem', 'slug' => 'ordem', 'kind' => 'standard']);
+        $season2 = Season::create(['series_id' => $series->id, 'number' => 2]);
+        $episodeSeason2 = Episode::create(['season_id' => $season2->id, 'number' => 1, 'title' => 'T2E1']);
+        $season1 = Season::create(['series_id' => $series->id, 'number' => 1]);
+        $episodeSeason1 = Episode::create(['season_id' => $season1->id, 'number' => 1, 'title' => 'T1E1']);
+        $this->source($episodeSeason1, ['url' => 'https://example.com/t1.mp4', 'format' => 'mp4']);
+        $this->source($episodeSeason2, ['url' => 'https://example.com/t2.mp4', 'format' => 'mp4']);
+
+        $this->get('/assistir/episodio/'.$episodeSeason1->id)->assertOk()
+            ->assertSee(route('player.episode', $episodeSeason2), false)
+            ->assertDontSee('Episódio anterior');
+        $this->get('/assistir/episodio/'.$episodeSeason2->id)->assertOk()
+            ->assertSee(route('player.episode', $episodeSeason1), false)
+            ->assertDontSee('Próximo episódio');
+    }
+
+    public function test_ssrf_blocking_and_stream_test(): void
+    {
+        $media = app(MediaSourceService::class);
+        foreach (['http://127.0.0.1/x', 'http://localhost/x', 'ftp://example.com/x', 'http://192.168.0.10/x', 'http://169.254.169.254', 'http://[::1]/x', 'http://[fc00::1]/x', 'http://[fe80::1]/x'] as $url) {
+            $this->assertFalse($media->isSafeUrl($url), $url);
+        }
+        $this->assertTrue($media->isSafeUrl('https://93.184.216.34/video.m3u8'));
+        $this->assertTrue($media->isSafeUrl('https://[2001:4860:4860::8888]/video.m3u8'));
+        Http::fake(['*' => Http::response('', 200)]);
+        $movie = Movie::create(['title' => 'M', 'slug' => 'm', 'kind' => 'standard']);
+        $source = $this->source($movie, ['verified_at' => null, 'url' => 'https://93.184.216.34/video.m3u8']);
+        $this->assertTrue($media->verify($source));
+        $this->assertNotNull($source->fresh()->verified_at);
+    }
+
+    public function test_home_banner_for_series_uses_first_playable_episode(): void
+    {
+        $series = Series::create(['title' => 'Série Banner', 'slug' => 'serie-banner', 'kind' => 'standard']);
+        $season = Season::create(['series_id' => $series->id, 'number' => 1]);
+        $episode = Episode::create(['season_id' => $season->id, 'number' => 1, 'title' => 'Piloto']);
+        $this->source($episode);
+        \App\Models\Banner::create([
+            'title' => 'Destaque Série', 'active' => true,
+            'bannerable_type' => 'series', 'bannerable_id' => $series->id,
+        ]);
+        $this->get('/')->assertOk()->assertSee('Destaque Série')->assertSee(route('player.episode', $episode), false);
+    }
+
+
+    public function test_deleting_content_removes_polymorphic_dependents(): void
+    {
+        $user = User::create(['name' => 'Lia', 'email' => 'lia@example.com', 'password' => 'segredo123']);
+        $movie = Movie::create(['title' => 'Filme Excluído', 'slug' => 'filme-excluido', 'kind' => 'standard']);
+        $this->source($movie);
+        $user->favorites()->create(['watchable_type' => 'movie', 'watchable_id' => $movie->id]);
+        $user->histories()->create(['watchable_type' => 'movie', 'watchable_id' => $movie->id, 'position' => 1, 'duration' => 2, 'watched_at' => now()]);
+        \App\Models\Banner::create(['title' => 'Banner do Filme', 'active' => true, 'bannerable_type' => 'movie', 'bannerable_id' => $movie->id]);
+        $movie->delete();
+        $this->assertDatabaseMissing('media_sources', ['playable_type' => 'movie', 'playable_id' => $movie->id]);
+        $this->assertDatabaseMissing('favorites', ['watchable_type' => 'movie', 'watchable_id' => $movie->id]);
+        $this->assertDatabaseMissing('watch_histories', ['watchable_type' => 'movie', 'watchable_id' => $movie->id]);
+        $this->assertDatabaseMissing('banners', ['bannerable_type' => 'movie', 'bannerable_id' => $movie->id]);
+
+        $series = Series::create(['title' => 'Série Excluída', 'slug' => 'serie-excluida', 'kind' => 'standard']);
+        $season = Season::create(['series_id' => $series->id, 'number' => 1]);
+        $episode = Episode::create(['season_id' => $season->id, 'number' => 1, 'title' => 'E1']);
+        $this->source($episode);
+        $user->histories()->create(['watchable_type' => 'episode', 'watchable_id' => $episode->id, 'position' => 1, 'duration' => 2, 'watched_at' => now()]);
+        $series->delete();
+        $this->assertDatabaseMissing('seasons', ['id' => $season->id]);
+        $this->assertDatabaseMissing('episodes', ['id' => $episode->id]);
+        $this->assertDatabaseMissing('media_sources', ['playable_type' => 'episode', 'playable_id' => $episode->id]);
+        $this->assertDatabaseMissing('watch_histories', ['watchable_type' => 'episode', 'watchable_id' => $episode->id]);
+
+        $category = ChannelCategory::create(['name' => 'TV', 'slug' => 'tv']);
+        $channel = Channel::create(['channel_category_id' => $category->id, 'name' => 'Canal Excluído', 'slug' => 'canal-excluido', 'active' => true]);
+        $this->source($channel);
+        $user->favorites()->create(['watchable_type' => 'channel', 'watchable_id' => $channel->id]);
+        $channel->delete();
+        $this->assertDatabaseMissing('media_sources', ['playable_type' => 'channel', 'playable_id' => $channel->id]);
+        $this->assertDatabaseMissing('favorites', ['watchable_type' => 'channel', 'watchable_id' => $channel->id]);
+    }
+
+    public function test_home_continue_watching_hides_items_without_authorized_source(): void
+    {
+        $user = User::create(['name' => 'Bia', 'email' => 'bia@example.com', 'password' => 'segredo123']);
+        $movie = Movie::create(['title' => 'Sem Fonte', 'slug' => 'sem-fonte-home', 'kind' => 'standard']);
+        \App\Models\WatchHistory::create([
+            'user_id' => $user->id, 'watchable_type' => 'movie', 'watchable_id' => $movie->id,
+            'position' => 10, 'duration' => 100, 'watched_at' => now(),
+        ]);
+        $this->actingAs($user)->get('/')->assertOk()->assertDontSee('Continue assistindo');
+        $this->source($movie);
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('Continue assistindo');
+    }
+
+}

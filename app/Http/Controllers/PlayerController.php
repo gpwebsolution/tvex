@@ -1,0 +1,98 @@
+<?php
+namespace App\Http\Controllers;
+
+use App\Models\Episode;
+use App\Models\Movie;
+use App\Models\Channel;
+use App\Services\MediaSourceService;
+use Illuminate\Http\Request;
+
+class PlayerController extends Controller
+{
+    public function __construct(private MediaSourceService $media) {}
+
+    public function movie(Request $request, Movie $movie)
+    {
+        $source = $this->media->playableSource($movie);
+        abort_unless($source, 404);
+        $history = $this->historyFor($request, $movie);
+        return view('player.show', [
+            'playable' => $movie,
+            'source' => $source,
+            'title' => $movie->title,
+            'subtitle' => $movie->released_on?->year,
+            'backUrl' => route('movies.show', $movie),
+            'previousUrl' => null,
+            'nextUrl' => null,
+            'resumePosition' => $history?->position ?? 0,
+            'watchableType' => $movie->getMorphClass(),
+        ]);
+    }
+
+    public function episode(Request $request, Episode $episode)
+    {
+        $episode->load(['season.series', 'playableSources']);
+        $source = $episode->playableSources->first();
+        abort_unless($source, 404);
+        $series = $episode->season->series;
+        $siblings = Episode::query()
+            ->select('episodes.*')
+            ->join('seasons', 'seasons.id', '=', 'episodes.season_id')
+            ->where('seasons.series_id', $series->id)
+            ->whereHas('playableSources')
+            ->with(['season', 'playableSources'])
+            ->orderBy('seasons.number')
+            ->orderBy('seasons.id')
+            ->orderBy('episodes.number')
+            ->orderBy('episodes.id')
+            ->get();
+        $index = $siblings->search(fn (Episode $item) => $item->id === $episode->id);
+        $previous = $index > 0 ? $siblings[$index - 1] : null;
+        $next = $index !== false && $index < $siblings->count() - 1 ? $siblings[$index + 1] : null;
+        $history = $this->historyFor($request, $episode);
+
+        return view('player.show', [
+            'playable' => $episode,
+            'source' => $source,
+            'title' => $series->title.' — '.$episode->title,
+            'subtitle' => 'Temporada '.$episode->season->number.' · Episódio '.$episode->number,
+            'backUrl' => route('series.show', $series),
+            'previousUrl' => $previous && $previous->playableSources->isNotEmpty() ? route('player.episode', $previous) : null,
+            'nextUrl' => $next && $next->playableSources->isNotEmpty() ? route('player.episode', $next) : null,
+            'resumePosition' => $history?->position ?? 0,
+            'watchableType' => $episode->getMorphClass(),
+        ]);
+    }
+
+    public function channel(Request $request, Channel $channel)
+    {
+        abort_unless($channel->active, 404);
+        $channel->load(['category', 'playableSources']);
+        $source = $channel->playableSources->first();
+        abort_unless($source, 404);
+        $history = $this->historyFor($request, $channel);
+
+        return view('player.show', [
+            'playable' => $channel,
+            'source' => $source,
+            'title' => $channel->name,
+            'subtitle' => $channel->category?->name.' · Ao vivo',
+            'backUrl' => route('channels.show', $channel),
+            'previousUrl' => null,
+            'nextUrl' => null,
+            'resumePosition' => $history?->position ?? 0,
+            'watchableType' => $channel->getMorphClass(),
+        ]);
+    }
+
+    private function historyFor(Request $request, $playable)
+    {
+        if (! $request->user()) {
+            return null;
+        }
+        return $request->user()->histories()
+            ->where('watchable_type', $playable->getMorphClass())
+            ->where('watchable_id', $playable->id)
+            ->first();
+    }
+}

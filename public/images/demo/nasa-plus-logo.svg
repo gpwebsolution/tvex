@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NASA+">
+  <defs>
+    <radialGradient id="space" cx=".35" cy=".25" r=".9">
+      <stop offset="0" stop-color="#1b3d7a"/>
+      <stop offset=".55" stop-color="#07122e"/>
+      <stop offset="1" stop-color="#02050f"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="72" fill="url(#space)"/>
+  <g fill="#ffffff" fill-opacity=".7">
+    <circle cx="82" cy="98" r="3"/>
+    <circle cx="428" cy="88" r="2.5"/>
+    <circle cx="120" cy="410" r="2.5"/>
+    <circle cx="412" cy="388" r="3"/>
+    <circle cx="330" cy="120" r="2"/>
+    <circle cx="190" cy="70" r="2"/>
+  </g>
+  <ellipse cx="256" cy="222" rx="188" ry="74" fill="none" stroke="#5bc8ff" stroke-width="12" transform="rotate(-18 256 222)"/>
+  <circle cx="256" cy="222" r="78" fill="#e63946"/>
+  <path d="M188 244c44-56 96-68 136-46-38 63-108 78-136 46z" fill="#0b1d45" fill-opacity=".72"/>
+  <text x="256" y="382" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="800" letter-spacing="6" fill="#ffffff">NASA+</text>
+  <text x="256" y="430" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" letter-spacing="4" fill="#9bdcff">EXPLORAÇÃO E CIÊNCIA</text>
+</svg>

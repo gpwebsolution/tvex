@@ -1,0 +1,124 @@
+# TVEX — Movies, Series & Live TV
+
+Plataforma de filmes, séries, desenhos, documentários, esportes e TV ao vivo construída com Laravel 13, Blade, Bootstrap 5 e Video.js 8. Usa apenas conteúdo gratuito, de domínio público, licenciado ou disponibilizado oficialmente.
+
+## Requisitos
+
+- PHP 8.3+ com extensões usuais do Laravel (pdo, mbstring, xml, curl, gd/imagick para avatares)
+- Composer 2
+- MySQL 8 (produção e desenvolvimento local)
+- Node.js apenas se optar por usar Vite (o layout atual usa CDN e CSS próprio)
+
+## Instalação
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Configure o banco no `.env`. Para MySQL 8:
+
+```sql
+CREATE DATABASE tvex CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=tvex
+DB_USERNAME=seu_usuario
+DB_PASSWORD=sua_senha
+MAIL_MAILER=log
+TMDB_TOKEN=
+```
+
+```bash
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
+
+O `migrate --seed` também cadastra o catálogo de demonstração (`DemoCatalogSeeder`) com 28 filmes, 6 séries (18 episódios) e 4 canais, todos de fontes abertas ou autorizadas: curtas da Blender Foundation em Creative Commons (Big Buck Bunny, Sintel, Tears of Steel, Elephants Dream, Spring, Cosmos Laundromat e a série Caminandes), clássicos em domínio público (The Plow That Broke the Plains, Nosferatu, Night of the Living Dead, The General, Sherlock Jr., A Trip to the Moon, The Cabinet of Dr. Caligari, The Phantom of the Opera, The Kid, The Lost World, The Hunchback of Notre Dame, The Golem, Safety Last!, Steamboat Bill, Jr., Plan 9 from Outer Space, Carnival of Souls, His Girl Friday e The Little Shop of Horrors), animações e documentários históricos (Superman: The Mad Scientist, Duck and Cover, The Battle of San Pietro e A Trip Down Market Street Before the Fire), as séries Curtas Blender, Caminandes, Clássicos do Cinema Mudo, Comédias do Cinema Mudo, Suspense e Terror Clássico e Ficção Científica Clássica, os canais Canal Demo, DW News, DW Español e NASA+, além do banner da home. Capas, fundos e logos ficam em `public/images/demo/` (imagens das obras/Commons, CC BY, CC0 e domínio público, e ícones ilustrativos dos canais). Para aplicar apenas o catálogo em um banco já migrado:
+
+```bash
+php artisan db:seed --class=DemoCatalogSeeder
+```
+
+Acesse `http://127.0.0.1:8000`. Cadastre-se pelo site e depois promova o usuário:
+
+```bash
+php artisan tvex:admin seu@email.com
+```
+
+## Filas e agendador
+
+```bash
+php artisan queue:work
+php artisan schedule:work
+```
+
+O agendador executa diariamente `php artisan tvex:prune-api-logs`, que remove logs de API com mais de 30 dias.
+
+Em produção, rode o worker com Supervisor e o scheduler no cron:
+
+```cron
+* * * * * cd /caminho/tvex && php artisan schedule:run >> /dev/null 2>&1
+```
+
+## Testes
+
+```bash
+php artisan test
+```
+
+Os testes usam SQLite em memória (`phpunit.xml`) e mocks de HTTP para serviços externos.
+
+## Funcionalidades
+
+- Autenticação: cadastro, login, logout, recuperação e troca de senha, bloqueio de usuário.
+- Início com banner dinâmico e carrosséis por popularidade, nota, lançamentos, séries, desenhos, documentários, clássicos e continue assistindo, com setas de navegação exibidas apenas quando há overflow.
+- Filmes, séries, desenhos e documentários com filtros, ordenação, paginação em português e detalhes responsivos.
+- TV ao vivo e esportes por categorias, com paginação, troca de canal e teste de transmissão.
+- Player Video.js 8 com HLS via VHS, MP4/WebM, seletor de qualidade/áudio, legendas WebVTT, retomada de posição e tratamento de erros.
+- Minha lista e histórico paginados, perfil, avatar e exclusão de conta.
+- Pesquisa global por filmes, séries, desenhos, documentários, canais e elenco/direção, com paginação independente por grupo.
+- Admin: dashboard, usuários, filmes, séries, temporadas, episódios, canais, categorias, banners, fontes, configurações e importação TMDB/TVmaze.
+- Páginas de privacidade e termos de uso (LGPD).
+- Integrações TMDB, TVmaze e Internet Archive com cache, timeout, retry e logs.
+
+## Autorização de fontes de mídia
+
+Nenhum vídeo/canal toca sem uma `MediaSource` com `active = true` e `verified_at` preenchido, além da licença registrada. O teste de disponibilidade bloqueia URLs inválidas e endereços de rede interna (SSRF). Registre cada autorização em `docs/fontes-autorizadas.md`.
+
+## Produção
+
+- `APP_ENV=production`, `APP_DEBUG=false`, HTTPS obrigatório.
+- `php artisan config:cache`, `route:cache`, `view:cache`.
+- Backup do banco testado e cópia do `.env` fora do repositório.
+- Worker de fila e cron do scheduler ativos.
+- Revise os termos do TMDB e exiba a atribuição: "This product uses the TMDB API but is not endorsed or certified by TMDB."
+- Política de privacidade e termos de uso (LGPD) publicados antes de abrir cadastro.
+
+## Estrutura
+
+```text
+app/Http/Controllers/    Home, Movie, Series, Catalog, Channel, Player, Search, Favorite, History, Profile, Auth/, Admin/
+app/Http/Requests/       validação
+app/Models/              Eloquent
+app/Policies/            autorização
+app/Services/            TMDBService, TVMazeService, InternetArchiveService, MediaSourceService, ChannelService
+app/Services/Contracts/  interface comum dos provedores
+app/Jobs/                importações e testes de canais
+resources/views/         layouts, components, home, movies, series, channels, player, favorites, history, profile, admin
+tests/Feature e Unit
+docs/                    fontes-autorizadas.md, integracoes.md
+```
+
+## Licenças e atribuições
+
+- TMDB: metadados e imagens; atribuição obrigatória e revisão dos termos vigentes.
+- TVmaze: dados sob CC BY-SA.
+- Internet Archive: verificar direitos item a item.
+- Emissoras oficiais: somente com autorização documentada.

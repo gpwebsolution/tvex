@@ -1,0 +1,138 @@
+(function () {
+  document.addEventListener('DOMContentLoaded', function () {
+    var video = document.getElementById('tvex-player');
+    if (!video || !window.videojs) return;
+
+    var options = { controls: true, preload: 'metadata', fluid: true, playbackRates: [0.5, 1, 1.5, 2] };
+    var hasMse = typeof window.MediaSource !== 'undefined'
+      && typeof window.MediaSource.isTypeSupported === 'function'
+      && window.MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"');
+    if (window.videojs.Vhs && hasMse) {
+      options.html5 = {
+        vhs: { overrideNative: true },
+        nativeAudioTracks: false,
+        nativeVideoTracks: false
+      };
+    }
+    var player = window.videojs(video, options);
+    if (video.dataset.sourceUrl) {
+      player.src({ src: video.dataset.sourceUrl, type: video.dataset.sourceType || 'video/mp4' });
+    }
+    var errorBox = document.getElementById('tvex-player-error');
+    var saveUrl = video.dataset.saveUrl;
+    var watchableType = video.dataset.watchableType;
+    var watchableId = video.dataset.watchableId;
+    var resume = parseInt(video.dataset.resume || '0', 10);
+    var lastSave = 0;
+
+    function showError(message) {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove('d-none');
+    }
+
+    function saveProgress(force) {
+      if (!saveUrl) return;
+      var duration = Math.floor(player.duration() || 0);
+      var current = Math.floor(player.currentTime() || 0);
+      if (current <= 0) return;
+      var now = Date.now();
+      if (!force && now - lastSave < 10000) return;
+      lastSave = now;
+      var token = document.querySelector('meta[name="csrf-token"]');
+      fetch(saveUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': token ? token.content : ''
+        },
+        body: JSON.stringify({ type: watchableType, id: parseInt(watchableId, 10), position: current, duration: duration }),
+        keepalive: true
+      }).catch(function () {});
+    }
+
+    player.on('loadedmetadata', function () {
+      if (resume > 5 && resume < (player.duration() || 0) - 5) {
+        player.currentTime(resume);
+      }
+    });
+
+    player.on('timeupdate', function () { saveProgress(false); });
+    player.on('pause', function () { saveProgress(true); });
+    player.on('ended', function () {
+      saveProgress(true);
+      if (saveUrl) {
+        fetch(saveUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') || {}).content || '' },
+          body: JSON.stringify({ type: watchableType, id: parseInt(watchableId, 10), position: Math.floor(player.duration() || 0), duration: Math.floor(player.duration() || 0) }),
+          keepalive: true
+        }).catch(function () {});
+      }
+    });
+    player.on('error', function () {
+      var err = player.error();
+      var messages = {
+        1: 'Reprodução interrompida pelo usuário.',
+        2: 'Falha de conexão com a fonte de vídeo.',
+        3: 'Erro ao decodificar o conteúdo.',
+        4: 'Formato ou fonte de vídeo inválida ou removida.',
+        5: 'Conteúdo indisponível no momento.'
+      };
+      showError(messages[err && err.code] || 'Não foi possível reproduzir este conteúdo.');
+    });
+    function setupQuality() {
+      var select = document.getElementById('tvex-quality');
+      if (!select || typeof player.qualityLevels !== 'function') return;
+      var levels = player.qualityLevels();
+      function refresh() {
+        var options = [];
+        for (var i = 0; i < levels.length; i++) {
+          if (levels[i].enabled !== false) {
+            var label = levels[i].height ? levels[i].height + 'p' : 'Nível ' + (i + 1);
+            if (levels[i].bitrate) label += ' · ' + Math.round(levels[i].bitrate / 1000) + ' kbps';
+            options.push({ index: i, label: label });
+          }
+        }
+        select.innerHTML = '';
+        options.forEach(function (level) {
+          var opt = document.createElement('option');
+          opt.value = level.index;
+          opt.textContent = level.label;
+          select.appendChild(opt);
+        });
+        select.classList.toggle('d-none', options.length < 2);
+      }
+      levels.on('addqualitylevel', refresh);
+      levels.on('removequalitylevel', refresh);
+      select.addEventListener('change', function () {
+        for (var i = 0; i < levels.length; i++) levels[i].enabled = (i === parseInt(select.value, 10));
+      });
+      refresh();
+    }
+    function setupAudio() {
+      var select = document.getElementById('tvex-audio');
+      if (!select || typeof player.audioTracks !== 'function') return;
+      var tracks = player.audioTracks();
+      function refresh() {
+        select.innerHTML = '';
+        for (var i = 0; i < tracks.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = tracks[i].label || tracks[i].language || 'Faixa ' + (i + 1);
+          select.appendChild(opt);
+        }
+        select.classList.toggle('d-none', tracks.length < 2);
+      }
+      tracks.addEventListener('addtrack', refresh);
+      tracks.addEventListener('removetrack', refresh);
+      select.addEventListener('change', function () {
+        for (var i = 0; i < tracks.length; i++) tracks[i].enabled = (i === parseInt(select.value, 10));
+      });
+      refresh();
+    }
+    player.on('loadedmetadata', function () { setupQuality(); setupAudio(); });
+    window.addEventListener('beforeunload', function () { saveProgress(true); });
+  });
+})();
